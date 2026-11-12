@@ -1,0 +1,11 @@
+node_modules
+dist
+pnpm-lock.yaml
+.agents
+prompt-*.md
+a
+codigo-direto
+.gitignore
+.env.example
+**/node_modules
+**/dist
