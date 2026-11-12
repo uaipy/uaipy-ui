@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
-    "audit": "pnpm audit --audit-level=high",
+    "audit": "node scripts/audit.mjs",
     "vercel:landing": "pnpm dlx vercel --cwd apps/landing",
     "vercel:dashboard": "pnpm dlx vercel --cwd apps/dashboard"
   },
