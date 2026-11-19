@@ -1,0 +1,1306 @@
+openapi: 3.1.0
+info:
+  title: UaiPy Core Backend API
+  version: 1.2.0
+  description: |
+    API do UaiPy (Express + MongoDB + Redis). Escrita a partir do código em
+    `src/routes/routes.ts` e dos controllers em `src/interfaces/http`.
+
+    ## Autenticação (passwordless)
+    1. `POST /auth` envia um código de acesso por e-mail ou WhatsApp.
+    2. `POST /auth/verify` troca o código por um JWT.
+    3. Rotas protegidas exigem `Authorization: Bearer <jwt>`.
+
+    Rotas de cientista (`/projects`, `/devices`, `/actors`, `/tags`) exigem `role = scientist`.
+
+    ## Envelope de resposta
+    Sucesso: `{ success: true, data, timestamp }`.
+    Erro: `{ success: false, error: { message, type, code, timestamp, details? } }`.
+
+    **Exceção:** quando a falha vem do middleware de autenticação (401/403), o corpo é
+    `{ error: string, code: string, details? }` (sem `success`). O cliente deve tratar os dois formatos.
+servers:
+  - url: https://api.uaipy.com.br
+    description: Produção
+  - url: http://localhost:3000
+    description: Local
+tags:
+  - name: Sistema
+  - name: Auth
+  - name: Users
+  - name: Projects
+  - name: Devices
+  - name: Actors
+  - name: Tags
+  - name: Public data
+    description: Dados de projetos públicos (sem autenticação)
+  - name: Ingestão
+    description: Endpoints chamados por dispositivos/integrações
+  - name: WhatsApp
+
+paths:
+  /:
+    get:
+      operationId: getWelcome
+      tags: [Sistema]
+      summary: Página de boas-vindas (HTML)
+      security: []
+      responses:
+        '200':
+          description: Página HTML
+          content:
+            text/html:
+              schema: { type: string }
+
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Sistema]
+      summary: Status da API
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/HealthStatus' }
+
+  /hello:
+    get:
+      operationId: getHello
+      tags: [Sistema]
+      summary: Endpoint de teste
+      security: []
+      parameters:
+        - in: query
+          name: name
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          message: { type: string, example: 'Hello, World!' }
+                          timestamp: { type: string, format: date-time }
+
+  # ---------------------------------------------------------------- Auth
+  /auth:
+    post:
+      operationId: requestAccessToken
+      tags: [Auth]
+      summary: Solicitar código de acesso
+      description: |
+        Envia um código de acesso para um usuário já cadastrado.
+        `channel` padrão é `email` (qualquer valor diferente de `whatsapp` vira `email`).
+        `email` é obrigatório no canal email; `phone` no canal whatsapp.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestTokenRequest' }
+            examples:
+              email:
+                value: { channel: email, email: cientista@uaipy.com.br }
+              whatsapp:
+                value: { channel: whatsapp, phone: '5531999999999' }
+      responses:
+        '200':
+          description: Código enviado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  message:
+                    { type: string, example: Token de acesso enviado com sucesso para o seu e-mail }
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/verify:
+    post:
+      operationId: verifyAccessToken
+      tags: [Auth]
+      summary: Validar código e obter JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, description: Código recebido por e-mail/WhatsApp }
+      responses:
+        '200':
+          description: Código válido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: { type: boolean, const: true }
+                  message: { type: string, example: Token validated successfully }
+                  data: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ---------------------------------------------------------------- Users
+  /users:
+    get:
+      operationId: listUsers
+      tags: [Users]
+      summary: Listar usuários
+      description: '⚠️ Atualmente pública (sem autenticação) — ver notas no final.'
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          users: { type: array, items: { $ref: '#/components/schemas/User' } }
+                          count: { type: integer }
+    post:
+      operationId: createUser
+      tags: [Users]
+      summary: Cadastrar usuário
+      description: Usado pela tela de cadastro. Depois do cadastro, o login segue por `POST /auth`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getUser
+      tags: [Users]
+      summary: Buscar usuário
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateUser
+      tags: [Users]
+      summary: Atualizar usuário
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserEnvelope' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Remover usuário
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Deleted' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- Projects
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [Projects]
+      summary: Listar projetos do usuário logado
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, default: 10 }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/ProjectList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createProject
+      tags: [Projects]
+      summary: Criar projeto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProjectRequest' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getProject
+      tags: [Projects]
+      summary: Buscar projeto (apenas do próprio usuário)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateProject
+      tags: [Projects]
+      summary: Atualizar projeto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProjectRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteProject
+      tags: [Projects]
+      summary: Remover projeto
+      responses:
+        '200': { $ref: '#/components/responses/Deleted' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- Devices
+  /devices:
+    get:
+      operationId: listDevices
+      tags: [Devices]
+      summary: Listar devices
+      description: Sem `projectId`, retorna os devices de todos os projetos do usuário.
+      parameters:
+        - in: query
+          name: projectId
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          devices: { type: array, items: { $ref: '#/components/schemas/Device' } }
+                          total: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createDevice
+      tags: [Devices]
+      summary: Criar device
+      description: O `serialNumber` é gerado pelo backend e é o identificador usado pelo hardware em `POST /actor-data`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDeviceRequest' }
+      responses:
+        '201':
+          description: Criado (`data` é o device, sem wrapper)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /devices/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getDevice
+      tags: [Devices]
+      summary: Buscar device
+      responses:
+        '200':
+          description: OK (`data` é o device, sem wrapper)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceEnvelope' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateDevice
+      tags: [Devices]
+      summary: Atualizar device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateDeviceRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceEnvelope' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteDevice
+      tags: [Devices]
+      summary: Remover device
+      responses:
+        '200': { $ref: '#/components/responses/Deleted' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- Actors
+  /actors:
+    get:
+      operationId: listActors
+      tags: [Actors]
+      summary: Listar actors (sensores/atuadores) de um device
+      parameters:
+        - in: query
+          name: device_id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          actors: { type: array, items: { $ref: '#/components/schemas/Actor' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createActor
+      tags: [Actors]
+      summary: Criar actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateActorRequest' }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActorEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /actors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getActor
+      tags: [Actors]
+      summary: Buscar actor
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActorEnvelope' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateActor
+      tags: [Actors]
+      summary: Atualizar actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateActorRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActorEnvelope' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteActor
+      tags: [Actors]
+      summary: Remover actor
+      responses:
+        '200': { $ref: '#/components/responses/Deleted' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /actors/{id}/data:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: listActorData
+      tags: [Actors]
+      summary: Leituras de um actor
+      parameters:
+        - in: query
+          name: start_date
+          schema: { type: string, format: date-time }
+        - in: query
+          name: end_date
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          data: { type: array, items: { $ref: '#/components/schemas/ActorData' } }
+                          total: { type: integer }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createActorData
+      tags: [Actors]
+      summary: Registrar leitura manualmente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value: { type: number }
+                timestamp: { type: string, format: date-time }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          actor_data: { $ref: '#/components/schemas/ActorData' }
+
+  # ---------------------------------------------------------------- Tags
+  /tags:
+    get:
+      operationId: listTags
+      tags: [Tags]
+      summary: Listar tags (globais, não filtradas por usuário)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
+    post:
+      operationId: createTag
+      tags: [Tags]
+      summary: Criar tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '201':
+          description: Criado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TagEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /tags/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getTag
+      tags: [Tags]
+      summary: Buscar tag
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TagEnvelope' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: updateTag
+      tags: [Tags]
+      summary: Atualizar tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TagEnvelope' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: deleteTag
+      tags: [Tags]
+      summary: Remover tag
+      responses:
+        '200': { $ref: '#/components/responses/Deleted' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- Public data
+  /general/projects/data:
+    get:
+      operationId: listPublicProjectsData
+      tags: [Public data]
+      summary: Dados dos 10 projetos públicos mais recentes
+      description: Projetos sem leituras são omitidos.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ReadingsLimit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/PublicProjectsDataList' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /general/projects/{projectId}/data:
+    get:
+      operationId: getPublicProjectData
+      tags: [Public data]
+      summary: Dados de um projeto público
+      security: []
+      parameters:
+        - in: path
+          name: projectId
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/ReadingsLimit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/PublicProjectData' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ---------------------------------------------------------------- Ingestão
+  /actor-data:
+    post:
+      operationId: ingestActorData
+      tags: [Ingestão]
+      summary: Enviar leituras de um device (enfileiradas no Redis)
+      description: Aceita um payload ou um array de payloads. O device é identificado pelo `serialNumber`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/ActorDataPayload'
+                - type: array
+                  items: { $ref: '#/components/schemas/ActorDataPayload' }
+      responses:
+        '201':
+          description: Enfileirado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          message: { type: string }
+                          jobs: { type: array, items: { type: string } }
+                          timestamp: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /queue:
+    post:
+      operationId: enqueueMessage
+      tags: [Ingestão]
+      summary: Enfileirar mensagem genérica
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload]
+              properties:
+                payload: {}
+                source: { type: string }
+      responses:
+        '200':
+          description: Enfileirado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          message: { type: string }
+                          messageId: { type: string }
+                          queueMessageId: { type: string }
+                          timestamp: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  # ---------------------------------------------------------------- WhatsApp
+  /whatsapp/send:
+    post:
+      operationId: sendWhatsAppMessage
+      tags: [WhatsApp]
+      summary: Enviar mensagem via Evolution API
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [instanceName, to, message]
+              properties:
+                instanceName: { type: string }
+                to: { type: string, description: Número com DDI }
+                message: { type: string }
+                type: { type: string, enum: [text, image, video, audio, document], default: text }
+                mediaUrl: { type: string, format: uri }
+                options:
+                  type: object
+                  properties:
+                    delay: { type: integer }
+                    presence: { type: string, enum: [composing, recording] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - properties:
+                      data:
+                        type: object
+                        properties:
+                          success: { type: boolean }
+                          messageId: { type: string }
+                          timestamp: { type: string, format: date-time }
+                          error: { type: string }
+
+  /whatsapp/webhook:
+    post:
+      operationId: receiveWhatsAppWebhook
+      tags: [WhatsApp]
+      summary: Webhook da Evolution API (uso interno — não chamar do frontend)
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEvent' }
+      responses:
+        '200': { description: Recebido }
+
+  /whatsapp/webhook/{event}:
+    post:
+      operationId: receiveWhatsAppWebhookEvent
+      tags: [WhatsApp]
+      summary: Webhook por evento (WEBHOOK_GLOBAL_WEBHOOK_BY_EVENTS=true)
+      security: []
+      parameters:
+        - in: path
+          name: event
+          required: true
+          schema:
+            type: string
+            enum:
+              - qrcode-updated
+              - connection-update
+              - messages-upsert
+              - messages-update
+              - messages-delete
+              - send-message
+              - contacts-set
+              - contacts-upsert
+              - contacts-update
+              - presence-update
+              - chats-set
+              - chats-upsert
+              - chats-update
+              - chats-delete
+              - groups-upsert
+              - groups-update
+              - group-participants-update
+              - application-startup
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WebhookEvent' }
+      responses:
+        '200': { description: Recebido }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT obtido em `POST /auth/verify`.
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string }
+    ReadingsLimit:
+      in: query
+      name: limit
+      description: Quantidade de leituras por actor
+      schema: { type: integer, minimum: 1, maximum: 1000, default: 10 }
+
+  responses:
+    Deleted:
+      description: Removido
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/SuccessEnvelope'
+              - properties:
+                  data:
+                    type: object
+                    properties:
+                      message: { type: string }
+    ValidationError:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: Recurso já existe
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    RateLimited:
+      description: Muitas tentativas
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Unauthorized:
+      description: Token ausente, inválido ou expirado
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/AuthMiddlewareError'
+              - $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: Sem permissão (role errado ou recurso de outro usuário)
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/AuthMiddlewareError'
+              - $ref: '#/components/schemas/ErrorEnvelope'
+
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [success, data, timestamp]
+      properties:
+        success: { type: boolean, const: true }
+        data: {}
+        timestamp: { type: string, format: date-time }
+
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, const: false }
+        error:
+          type: object
+          required: [message, code]
+          properties:
+            message: { type: string }
+            type: { type: string, example: VALIDATION }
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            timestamp: { type: string, format: date-time }
+            details: { type: object, additionalProperties: true }
+
+    AuthMiddlewareError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string, example: Invalid or expired token }
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        details:
+          type: object
+          properties:
+            userRole: { type: string }
+            allowedRoles: { type: array, items: { type: string } }
+            message: { type: string }
+
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_INPUT
+        - MISSING_REQUIRED_FIELD
+        - INVALID_FORMAT
+        - INVALID_EMAIL
+        - INVALID_PHONE
+        - USER_NOT_FOUND
+        - USER_ALREADY_EXISTS
+        - INSUFFICIENT_PERMISSIONS
+        - RESOURCE_NOT_AVAILABLE
+        - INVALID_TOKEN
+        - TOKEN_EXPIRED
+        - ACCOUNT_INACTIVE
+        - ACCOUNT_BLOCKED
+        - UNAUTHORIZED
+        - RATE_LIMIT_EXCEEDED
+        - EXTERNAL_API_ERROR
+        - EXTERNAL_API_TIMEOUT
+        - EXTERNAL_API_UNAVAILABLE
+        - MESSAGE_QUEUE_ERROR
+        - DATABASE_CONNECTION_ERROR
+        - DATABASE_QUERY_ERROR
+        - INTERNAL_SERVER_ERROR
+        - INTERNAL_ERROR
+        - CONFIGURATION_ERROR
+
+    HealthStatus:
+      type: object
+      properties:
+        status: { type: string, example: healthy }
+        timestamp: { type: string, format: date-time }
+        environment:
+          type: object
+          properties:
+            stage: { type: string }
+            nodeEnv: { type: string }
+            version: { type: string }
+        services:
+          type: object
+          properties:
+            database: { type: string }
+            api: { type: string }
+        uptime: { type: number }
+        memory:
+          type: object
+          properties:
+            used: { type: integer, description: MB }
+            total: { type: integer, description: MB }
+
+    UserRole:
+      type: string
+      enum: [scientist, enthusiast]
+
+    RequestTokenRequest:
+      type: object
+      properties:
+        channel: { type: string, enum: [email, whatsapp], default: email }
+        email: { type: string, format: email }
+        phone: { type: string }
+
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string, description: JWT }
+        user: { $ref: '#/components/schemas/AuthUser' }
+
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        username: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { $ref: '#/components/schemas/UserRole' }
+
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    UserEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - properties:
+            data:
+              type: object
+              properties:
+                user: { $ref: '#/components/schemas/User' }
+
+    CreateUserRequest:
+      type: object
+      required: [name, email, phone, role]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { $ref: '#/components/schemas/UserRole' }
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+
+    ProjectVisibility:
+      type: string
+      enum: [public, private]
+
+    Project:
+      type: object
+      properties:
+        id: { type: string }
+        userId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        visibility: { $ref: '#/components/schemas/ProjectVisibility' }
+        tags: { type: array, items: { type: string }, description: IDs de tags }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ProjectList:
+      type: object
+      properties:
+        projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+
+    ProjectEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - properties:
+            data:
+              type: object
+              properties:
+                project: { $ref: '#/components/schemas/Project' }
+
+    CreateProjectRequest:
+      type: object
+      required: [name, description, visibility]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        visibility: { $ref: '#/components/schemas/ProjectVisibility' }
+        tags: { type: array, items: { type: string }, description: IDs de tags }
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        visibility: { $ref: '#/components/schemas/ProjectVisibility' }
+        tags: { type: array, items: { type: string } }
+
+    DeviceType:
+      type: string
+      enum: [sensor, actuator, gateway]
+
+    DeviceStatus:
+      type: string
+      enum: [online, offline, error]
+
+    Device:
+      type: object
+      properties:
+        id: { type: string }
+        projectId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        serialNumber: { type: string }
+        deviceType: { $ref: '#/components/schemas/DeviceType' }
+        status: { $ref: '#/components/schemas/DeviceStatus' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    DeviceEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - properties:
+            data: { $ref: '#/components/schemas/Device' }
+
+    CreateDeviceRequest:
+      type: object
+      required: [projectId, name, description, deviceType]
+      properties:
+        projectId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        deviceType: { $ref: '#/components/schemas/DeviceType' }
+        status: { $ref: '#/components/schemas/DeviceStatus' }
+
+    UpdateDeviceRequest:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        deviceType: { $ref: '#/components/schemas/DeviceType' }
+        status: { $ref: '#/components/schemas/DeviceStatus' }
+
+    Range:
+      type: object
+      description: Aceita também `min`/`max` como alias na entrada.
+      properties:
+        min_value: { type: number }
+        max_value: { type: number }
+
+    Actor:
+      type: object
+      properties:
+        id: { type: string }
+        device_id: { type: string }
+        name: { type: string }
+        unit_of_measurement: { type: string, maxLength: 20 }
+        alert: { $ref: '#/components/schemas/Range' }
+        health: { $ref: '#/components/schemas/Range' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ActorEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - properties:
+            data:
+              type: object
+              properties:
+                actor: { $ref: '#/components/schemas/Actor' }
+
+    CreateActorRequest:
+      type: object
+      required: [device_id, name, unit_of_measurement]
+      properties:
+        device_id: { type: string }
+        name: { type: string }
+        unit_of_measurement: { type: string, maxLength: 20, example: '°C' }
+        alert: { $ref: '#/components/schemas/Range' }
+        health: { $ref: '#/components/schemas/Range' }
+
+    UpdateActorRequest:
+      type: object
+      properties:
+        name: { type: string }
+        unit_of_measurement: { type: string, maxLength: 20 }
+        alert: { $ref: '#/components/schemas/Range' }
+        health: { $ref: '#/components/schemas/Range' }
+
+    ActorData:
+      type: object
+      properties:
+        id: { type: string }
+        actor_id: { type: string }
+        value: { type: number }
+        timestamp: { type: string, format: date-time }
+
+    Tag:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    TagEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/SuccessEnvelope'
+        - properties:
+            data:
+              type: object
+              properties:
+                tag: { $ref: '#/components/schemas/Tag' }
+
+    PublicProjectsDataList:
+      type: object
+      properties:
+        projects: { type: array, items: { $ref: '#/components/schemas/PublicProjectData' } }
+        total: { type: integer }
+
+    PublicProjectData:
+      type: object
+      properties:
+        projectId: { type: string }
+        projectName: { type: string }
+        devices:
+          type: array
+          items:
+            type: object
+            properties:
+              deviceId: { type: string }
+              deviceName: { type: string }
+              serialNumber: { type: string }
+              deviceType: { $ref: '#/components/schemas/DeviceType' }
+              status: { $ref: '#/components/schemas/DeviceStatus' }
+              actors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    actorId: { type: string }
+                    actorName: { type: string }
+                    unitOfMeasurement: { type: string }
+                    data:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id: { type: string }
+                          value: { type: number }
+                          timestamp: { type: string, format: date-time }
+
+    ActorDataPayload:
+      type: object
+      required: [serialNumber, readings]
+      properties:
+        serialNumber: { type: string }
+        readings:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [actor_name, value, unit_of_measurement]
+            properties:
+              actor_name: { type: string }
+              value: { type: number }
+              unit_of_measurement: { type: string }
+              timestamp: { type: string, format: date-time }
+
+    WebhookEvent:
+      type: object
+      properties:
+        event: { type: string }
+        instance: { type: string }
+        data: { type: object, additionalProperties: true }
+
+security:
+  - bearerAuth: []

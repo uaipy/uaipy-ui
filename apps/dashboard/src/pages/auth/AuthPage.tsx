@@ -164,12 +164,15 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
   const [submitted, setSubmitted] = useState(false)
   const [digits, setDigits] = useState(['', '', '', '', '', ''])
   const codeInputs = useRef<Array<HTMLInputElement | null>>([])
+  const register = useMutation({ mutationFn: authService.register })
   const requestCode = useMutation({ mutationFn: authService.requestCode })
   const verifyCode = useMutation({ mutationFn: authService.verifyCode })
+  const isSubmitting = register.isPending || requestCode.isPending
 
   const emailIsValid = emailPattern.test(email.trim())
   const phoneIsValid = phone.replace(/\D/g, '').length === 11
   const registerIsValid = name.trim().length > 1 && phoneIsValid && emailIsValid
+  const loginUsesPhone = mode === 'login' && channel === 'whatsapp'
 
   async function submitCredentials(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -184,26 +187,21 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
       document.getElementById(firstInvalidId)?.focus()
       return
     }
-    if (!emailIsValid) {
-      document.getElementById('login-email')?.focus()
+    if (loginUsesPhone ? !phoneIsValid : !emailIsValid) {
+      document.getElementById(loginUsesPhone ? 'login-phone' : 'login-email')?.focus()
       return
     }
     setError('')
     const request: AuthRequest = {
       channel,
-      recipient: email.trim(),
-      ...(mode === 'register' && {
-        registration: { name: name.trim(), email: email.trim(), phone, accountType },
-      }),
+      recipient: channel === 'whatsapp' ? phone : email.trim(),
     }
     try {
-      await requestCode.mutateAsync(request)
-      notify({
-        id: 'auth-code',
-        variant: 'info',
-        title: 'Código solicitado',
-        description: 'Prévia sem envio de e-mail. Use 123456 para testar.',
-      })
+      if (mode === 'register') {
+        await register.mutateAsync({ name: name.trim(), email: email.trim(), phone, accountType })
+      }
+      const message = await requestCode.mutateAsync(request)
+      notify({ id: 'auth-code', variant: 'success', title: 'Código enviado', description: message })
       navigate('/validar-codigo', {
         state: { recipient: request.recipient, channel } satisfies CodeRouteState,
       })
@@ -242,9 +240,9 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
     }
     setError('')
     try {
-      await verifyCode.mutateAsync(digits.join(''))
-      notify({ variant: 'success', title: 'Acesso confirmado' })
-      navigate('/')
+      const user = await verifyCode.mutateAsync(digits.join(''))
+      notify({ variant: 'success', title: `Bem-vindo, ${user.name?.split(' ')[0] ?? ''}` })
+      navigate('/', { replace: true })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível validar o código.')
       codeInputs.current[0]?.focus()
@@ -255,12 +253,13 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
     if (!codeRoute) return
     setError('')
     try {
-      await requestCode.mutateAsync(codeRoute)
+      const message = await requestCode.mutateAsync(codeRoute)
+      setDigits(['', '', '', '', '', ''])
       notify({
         id: 'auth-code',
         variant: 'success',
-        title: 'Prévia reiniciada',
-        description: 'Nenhum e-mail foi enviado. Use 123456.',
+        title: 'Novo código enviado',
+        description: message,
       })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível solicitar outro código.')
@@ -280,7 +279,8 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
               <p>
                 {codeRoute ? (
                   <>
-                    Digite o código de <strong>6 dígitos</strong> para o e-mail{' '}
+                    Digite o código de <strong>6 dígitos</strong> enviado{' '}
+                    {codeRoute.channel === 'whatsapp' ? 'por WhatsApp para' : 'para o e-mail'}{' '}
                     <strong>{codeRoute.recipient}</strong>.
                   </>
                 ) : (
@@ -290,9 +290,6 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
             </header>
             {codeRoute ? (
               <>
-                <p className="auth-demo-note">
-                  Prévia sem envio de e-mail. Use o código <strong>123456</strong> para testar.
-                </p>
                 <form className="auth-code-form" onSubmit={submitCode} noValidate>
                   <div className="auth-code-inputs" aria-label="Código de 6 dígitos">
                     {digits.map((digit, index) => (
@@ -428,17 +425,9 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
                   {error}
                 </p>
               )}
-              <Button
-                className="auth-primary"
-                size="large"
-                type="submit"
-                loading={requestCode.isPending}
-              >
-                {requestCode.isPending ? 'Continuando…' : 'Cadastrar'}
+              <Button className="auth-primary" size="large" type="submit" loading={isSubmitting}>
+                {isSubmitting ? 'Continuando…' : 'Cadastrar'}
               </Button>
-              <p className="auth-demo-note">
-                Prévia sem envio de e-mail. O código de teste aparece na próxima etapa.
-              </p>
             </form>
             <p className="auth-switch">
               Já tem conta? <Link to="/login">Fazer login</Link>
@@ -451,38 +440,51 @@ export function AuthPage({ mode = 'login' }: AuthPageProps) {
                 Bem-vindo de volta
               </Typography>
               <p>
-                Informe seu e-mail para continuar com um <strong>código</strong> de acesso.
+                Informe seu {loginUsesPhone ? 'telefone' : 'e-mail'} para continuar com um{' '}
+                <strong>código</strong> de acesso.
               </p>
             </header>
             <form className="auth-login-form" onSubmit={submitCredentials} noValidate>
-              <AuthField
-                id="login-email"
-                label="E-mail"
-                placeholder="email@email.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                type="email"
-                autoComplete="email"
-                error={submitted && !emailIsValid ? 'Informe um e-mail válido.' : undefined}
-                required
-              />
               <TokenDeliveryChannelSelector value={channel} onChange={setChannel} />
+              {loginUsesPhone ? (
+                <AuthField
+                  id="login-phone"
+                  label="Telefone (WhatsApp)"
+                  placeholder="(34) 99999-9999"
+                  hint="Digite apenas números"
+                  value={phone}
+                  onChange={(event) => setPhone(formatPhone(event.target.value))}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  error={
+                    submitted && !phoneIsValid
+                      ? 'Informe um telefone com DDD e 11 dígitos.'
+                      : undefined
+                  }
+                  required
+                />
+              ) : (
+                <AuthField
+                  id="login-email"
+                  label="E-mail"
+                  placeholder="email@email.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  type="email"
+                  autoComplete="email"
+                  error={submitted && !emailIsValid ? 'Informe um e-mail válido.' : undefined}
+                  required
+                />
+              )}
               {error && (
                 <p className="auth-error auth-form-error" role="alert">
                   {error}
                 </p>
               )}
-              <Button
-                className="auth-primary"
-                size="large"
-                type="submit"
-                loading={requestCode.isPending}
-              >
-                {requestCode.isPending ? 'Continuando…' : 'Continuar'}
+              <Button className="auth-primary" size="large" type="submit" loading={isSubmitting}>
+                {isSubmitting ? 'Continuando…' : 'Continuar'}
               </Button>
-              <p className="auth-demo-note">
-                Prévia sem envio de e-mail. O código de teste aparece na próxima etapa.
-              </p>
             </form>
             <p className="auth-switch">
               Primeira vez por aqui? <Link to="/cadastro">Faça seu cadastro</Link>
