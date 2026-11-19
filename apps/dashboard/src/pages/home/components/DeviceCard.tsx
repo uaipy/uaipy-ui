@@ -1,22 +1,30 @@
-import { Activity, Ellipsis, Folder, MapPin } from 'lucide-react'
+import { Cpu, Ellipsis, Folder, Hash } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
-import type { HomeDevice } from '../types'
+import { deviceStatusView, deviceTypeLabel, formatRelative } from '../../../lib/format'
+import type { Device } from '../../../services/resources-service'
 import { HomeIcon } from './HomeIcon'
 
-export function DeviceCard({ device, onDetails }: { device: HomeDevice; onDetails: () => void }) {
+interface DeviceCardProps {
+  device: Device
+  projectName?: string
+  onDetails: () => void
+}
+
+export function DeviceCard({ device, projectName, onDetails }: DeviceCardProps) {
+  const status = deviceStatusView[device.status]
   return (
     <article className="home-device-card">
       <div className="home-device-heading">
-        <div><Typography as="h3" size="base">{device.name}</Typography><p>{device.kind}</p></div>
-        <span className={`home-device-status ${device.statusClass}`}><span aria-hidden="true" className="home-device-dot" />{device.status}</span>
+        <div><Typography as="h3" size="base">{device.name}</Typography><p>{device.description}</p></div>
+        <span className={`home-device-status ${status.className}`}><span aria-hidden="true" className="home-device-dot" />{status.label}</span>
       </div>
       <dl className="home-device-facts">
-        <div><dt><HomeIcon icon={Folder} />Projeto</dt><dd>CTD Sul de Minas</dd></div>
-        <div><dt><HomeIcon icon={MapPin} />Localização</dt><dd>Uberlândia-MG</dd></div>
-        <div><dt><HomeIcon icon={Activity} />Sensores ativos</dt><dd>4/6</dd></div>
+        <div><dt><HomeIcon icon={Folder} />Projeto</dt><dd>{projectName ?? '—'}</dd></div>
+        <div><dt><HomeIcon icon={Cpu} />Tipo</dt><dd>{deviceTypeLabel[device.deviceType]}</dd></div>
+        <div><dt><HomeIcon icon={Hash} />Nº de série</dt><dd>{device.serialNumber}</dd></div>
       </dl>
-      <div className="home-device-footer"><span>Atualizado há 3 min</span>
+      <div className="home-device-footer"><span>Atualizado {formatRelative(device.updatedAt)}</span>
         <Button variant="ghost" size="small" type="button" onClick={onDetails} aria-label={`Detalhes de ${device.name}`}><Ellipsis aria-hidden="true" size={20} /><span className="sr-only">Detalhes</span></Button>
       </div>
     </article>

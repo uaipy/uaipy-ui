@@ -4,20 +4,25 @@ import { Filter } from '@uaipy/ui'
 
 import { HomeIcon } from './HomeIcon'
 
+interface ProjectFilterOption {
+  value: string
+  label: string
+}
+
 interface ProjectFilterProps {
-  projects: string[]
+  options: ProjectFilterOption[]
   value: string
   onChange: (value: string) => void
 }
 
-export function ProjectFilter({ projects, value, onChange }: ProjectFilterProps) {
+export function ProjectFilter({ options, value, onChange }: ProjectFilterProps) {
   const [open, setOpen] = useState(false)
 
   return (
     <div className="home-project-filter">
       <Filter
         label="Projeto"
-        value={value || 'Todos'}
+        value={options.find((option) => option.value === value)?.label ?? 'Todos'}
         variant={value ? 'selected' : 'empty'}
         icon={<HomeIcon icon={ListFilter} />}
         onOpen={() => setOpen((current) => !current)}
@@ -31,9 +36,9 @@ export function ProjectFilter({ projects, value, onChange }: ProjectFilterProps)
           <button type="button" onClick={() => { onChange(''); setOpen(false) }}>
             Todos os projetos {!value && <Check aria-hidden="true" size={15} />}
           </button>
-          {projects.map((project) => (
-            <button key={project} type="button" onClick={() => { onChange(project); setOpen(false) }}>
-              {project}{value === project && <Check aria-hidden="true" size={15} />}
+          {options.map((option) => (
+            <button key={option.value} type="button" onClick={() => { onChange(option.value); setOpen(false) }}>
+              {option.label}{value === option.value && <Check aria-hidden="true" size={15} />}
             </button>
           ))}
         </div>

@@ -431,26 +431,23 @@ a {
   padding: 40px 32px 24px;
   background: linear-gradient(180deg, #fff, #f7fbff);
 }
-.chart-line {
+.chart-card {
+  margin: 0;
+}
+.chart-svg {
+  display: block;
+  width: 100%;
   height: 210px;
-  border-top: 2px solid #4887f6;
-  background: linear-gradient(
-    170deg,
-    transparent 42%,
-    rgb(72 135 246 / 20%) 43%,
-    rgb(72 135 246 / 20%) 100%
-  );
-  clip-path: polygon(
-    0 55%,
-    15% 35%,
-    30% 52%,
-    45% 28%,
-    60% 44%,
-    75% 22%,
-    100% 38%,
-    100% 100%,
-    0 100%
-  );
+  overflow: visible;
+}
+.chart-area {
+  fill: rgb(72 135 246 / 16%);
+}
+.chart-stroke {
+  fill: none;
+  stroke: #4887f6;
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 .chart-labels {
   display: flex;
@@ -463,7 +460,64 @@ a {
   display: flex;
   align-items: center;
   gap: 24px;
+  width: 100%;
   padding: 24px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sensor-row:hover {
+  border-color: #bdddff;
+}
+.sensor-row.is-selected {
+  border-color: #4887f6;
+  box-shadow: 0 0 0 1px #4887f6;
+}
+.sensor-row:focus-visible {
+  outline: 2px solid #4887f6;
+  outline-offset: 2px;
+}
+.trend-down {
+  color: #ec2d30 !important;
+}
+.trend-stable {
+  color: #3a70e2 !important;
+}
+.demo-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.demo-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: min(360px, 100%);
+  color: #102a1c;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.demo-toolbar select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #bdddff;
+  border-radius: 8px;
+  background: #fff;
+  color: #102a1c;
+  font: 400 14px/20px inherit;
+}
+.demo-source {
+  color: #0c9d61;
+  font-size: 13px;
+  font-weight: 600;
+}
+.demo-source.is-sample {
+  color: #8e8e8e;
 }
 .sensor-row .round-icon {
   margin: 0;

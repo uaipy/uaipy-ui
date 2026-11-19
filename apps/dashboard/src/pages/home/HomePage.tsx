@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
-import { devices, projects } from './data'
+import { QueryError } from '../../components/dashboard/QueryError'
+import { useDevices, useProjects } from '../../hooks/use-resources'
+import { formatRelative } from '../../lib/format'
+import { useSession } from '../../lib/session'
 import { DevicesPanel } from './components/DevicesPanel'
-import { HomeHeader } from './components/HomeHeader'
+import { HomeHeader, type HomeAlert } from './components/HomeHeader'
 import { HomeSidebar } from './components/HomeSidebar'
 import { MetricCards } from './components/MetricCards'
 import { ProjectsPanel } from './components/ProjectsPanel'
@@ -10,22 +14,48 @@ import { ReadingsPanel } from './components/ReadingsPanel'
 import './home.css'
 
 export function HomePage() {
-  const [alertVisible, setAlertVisible] = useState(true)
+  const navigate = useNavigate()
+  const session = useSession()
+  const projects = useProjects()
+  const devices = useDevices()
+  const [alertDismissed, setAlertDismissed] = useState(false)
   const [selectedProject, setSelectedProject] = useState('')
   const [projectFilter, setProjectFilter] = useState('')
-  const [selectedDevice, setSelectedDevice] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const projectList = useMemo(() => projects.data?.projects ?? [], [projects.data])
+  const deviceList = useMemo(() => devices.data ?? [], [devices.data])
+  const projectNames = useMemo(() => new Map(projectList.map((project) => [project.id, project.name])), [projectList])
+  const recentProjects = useMemo(
+    () => [...projectList].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
+    [projectList],
+  )
+  const recentDevices = useMemo(
+    () => [...deviceList].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 4),
+    [deviceList],
+  )
+  const offlineDevices = deviceList.filter((device) => device.status !== 'online')
+  const online = deviceList.length - offlineDevices.length
+  // Projeto do gráfico: o escolhido ou, por padrão, o atualizado mais recentemente.
+  const readingsProject = selectedProject || recentProjects[0]?.id || ''
+
+  const firstOffline = offlineDevices[0]
+  const alert: HomeAlert | null =
+    firstOffline && !alertDismissed
+      ? {
+          title:
+            offlineDevices.length === 1
+              ? '1 dispositivo sem conexão'
+              : `${offlineDevices.length} dispositivos sem conexão`,
+          detail: `${firstOffline.name} · ${projectNames.get(firstOffline.projectId) ?? 'Sem projeto'} · atualizado ${formatRelative(firstOffline.updatedAt)}`,
+        }
+      : null
 
   const goToSection = (section: string) => {
     document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const selectProject = (name: string) => {
-    setSelectedProject(name)
-    goToSection('leituras')
-  }
-  const diagnoseDevice = () => {
-    setSelectedDevice('Experimental 01')
-    goToSection('dispositivos')
+  const diagnose = () => {
+    if (firstOffline) navigate(`/dispositivos?projectId=${firstOffline.projectId}`)
   }
 
   return (
@@ -34,31 +64,46 @@ export function HomePage() {
       <HomeSidebar menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
       <main id="home-main" className="home-main">
         <HomeHeader
-          alertVisible={alertVisible}
+          userName={session?.user.name ?? ''}
+          projects={projectList.length}
+          online={online}
+          offline={offlineDevices.length}
+          alert={alert}
           menuOpen={menuOpen}
           onToggleMenu={() => setMenuOpen((open) => !open)}
-          onDismissAlert={() => setAlertVisible(false)}
-          onDiagnose={diagnoseDevice}
+          onDismissAlert={() => setAlertDismissed(true)}
+          onDiagnose={diagnose}
         />
         <div className="home-content">
-          <MetricCards onCheckConnection={diagnoseDevice} />
-          <div className="home-columns">
-            <div className="home-left-column">
-              <ReadingsPanel project={selectedProject} onProjectChange={setSelectedProject} />
-              <ProjectsPanel
-                projects={projects}
-                filter={projectFilter}
-                onFilterChange={setProjectFilter}
-                onSelectProject={selectProject}
-              />
-            </div>
-            <DevicesPanel
-              devices={devices}
-              selectedDevice={selectedDevice}
-              onSelectDevice={setSelectedDevice}
-              onCloseDetails={() => setSelectedDevice('')}
-            />
-          </div>
+          {projects.isError ? (
+            <QueryError error={projects.error} onRetry={() => projects.refetch()} />
+          ) : (
+            <>
+              <MetricCards projects={projectList.length} online={online} offline={offlineDevices.length} onCheckConnection={diagnose} />
+              <div className="home-columns">
+                <div className="home-left-column">
+                  <ReadingsPanel projects={recentProjects} projectId={readingsProject} onProjectChange={setSelectedProject} />
+                  <ProjectsPanel
+                    projects={recentProjects}
+                    isLoading={projects.isPending}
+                    filter={projectFilter}
+                    onFilterChange={setProjectFilter}
+                    onSelectProject={(projectId) => {
+                      setSelectedProject(projectId)
+                      goToSection('leituras')
+                    }}
+                    onViewAll={() => navigate('/projetos')}
+                  />
+                </div>
+                <DevicesPanel
+                  devices={recentDevices}
+                  projectNames={projectNames}
+                  isLoading={devices.isPending}
+                  onOpenDevice={(device) => navigate(`/dispositivos?projectId=${device.projectId}`)}
+                />
+              </div>
+            </>
+          )}
         </div>
       </main>
     </div>

@@ -3,6 +3,7 @@ import {
   actorsService,
   devicesService,
   projectsService,
+  readingsService,
   type CreateActorInput,
   type CreateDeviceInput,
   type CreateProjectInput,
@@ -32,6 +33,15 @@ export function useActors(deviceId: string | undefined) {
     queryKey: resourceKeys.actors(deviceId ?? ''),
     queryFn: () => actorsService.list(deviceId!),
     enabled: !!deviceId,
+  })
+}
+
+export function useProjectSeries(projectId: string | undefined, start?: string) {
+  return useQuery({
+    queryKey: ['series', projectId, start ?? 'all'],
+    queryFn: () => readingsService.projectSeries(projectId!, { start }),
+    enabled: !!projectId,
+    refetchInterval: 60_000,
   })
 }
 

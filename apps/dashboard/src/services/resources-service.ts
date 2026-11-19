@@ -48,6 +48,26 @@ export const devicesService = {
   },
 }
 
+export const readingsService = {
+  /** Séries de todos os sensores de um projeto: devices → sensores → leituras, em paralelo. */
+  async projectSeries(projectId: string, range?: { start?: string; end?: string }) {
+    const devices = await devicesService.list(projectId)
+    const perDevice = await Promise.all(
+      devices.map(async (device) => {
+        const actors = await actorsService.list(device.id)
+        return Promise.all(
+          actors.map(async (actor) => ({
+            actor,
+            device,
+            readings: await actorsService.readings(actor.id, range),
+          })),
+        )
+      }),
+    )
+    return { devices, series: perDevice.flat() }
+  },
+}
+
 export const actorsService = {
   async list(deviceId: string) {
     const body = await unwrap(api.GET('/actors', { params: { query: { device_id: deviceId } } }))
