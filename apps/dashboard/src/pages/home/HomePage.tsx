@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { QueryError } from '../../components/dashboard/QueryError'
 import { useDevices, useProjects } from '../../hooks/use-resources'
-import { formatRelative } from '../../lib/format'
+import { formatRelative, lastSeen } from '../../lib/format'
 import { useSession } from '../../lib/session'
 import { DevicesPanel } from './components/DevicesPanel'
 import { HomeHeader, type HomeAlert } from './components/HomeHeader'
@@ -25,13 +25,21 @@ export function HomePage() {
 
   const projectList = useMemo(() => projects.data?.projects ?? [], [projects.data])
   const deviceList = useMemo(() => devices.data ?? [], [devices.data])
-  const projectNames = useMemo(() => new Map(projectList.map((project) => [project.id, project.name])), [projectList])
+  const projectNames = useMemo(
+    () => new Map(projectList.map((project) => [project.id, project.name])),
+    [projectList],
+  )
   const recentProjects = useMemo(
     () => [...projectList].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
     [projectList],
   )
   const recentDevices = useMemo(
-    () => [...deviceList].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, 4),
+    () =>
+      [...deviceList]
+        .sort(
+          (a, b) => Date.parse(lastSeen(b) ?? b.createdAt) - Date.parse(lastSeen(a) ?? a.createdAt),
+        )
+        .slice(0, 4),
     [deviceList],
   )
   const offlineDevices = deviceList.filter((device) => device.status !== 'online')
@@ -47,7 +55,7 @@ export function HomePage() {
             offlineDevices.length === 1
               ? '1 dispositivo sem conexão'
               : `${offlineDevices.length} dispositivos sem conexão`,
-          detail: `${firstOffline.name} · ${projectNames.get(firstOffline.projectId) ?? 'Sem projeto'} · última atualização ${formatRelative(firstOffline.updatedAt)}`,
+          detail: `${firstOffline.name} · ${projectNames.get(firstOffline.projectId) ?? 'Sem projeto'} · ${lastSeen(firstOffline) ? `última leitura ${formatRelative(lastSeen(firstOffline)!)}` : 'nunca enviou leituras'}`,
         }
       : null
 
@@ -60,7 +68,9 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <a className="home-skip" href="#home-main">Pular para o conteúdo</a>
+      <a className="home-skip" href="#home-main">
+        Pular para o conteúdo
+      </a>
       <HomeSidebar menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
       <main id="home-main" className="home-main">
         <HomeHeader
@@ -79,10 +89,19 @@ export function HomePage() {
             <QueryError error={projects.error} onRetry={() => projects.refetch()} />
           ) : (
             <>
-              <MetricCards projects={projectList.length} online={online} offline={offlineDevices.length} onCheckConnection={diagnose} />
+              <MetricCards
+                projects={projectList.length}
+                online={online}
+                offline={offlineDevices.length}
+                onCheckConnection={diagnose}
+              />
               <div className="home-columns">
                 <div className="home-left-column">
-                  <ReadingsPanel projects={recentProjects} projectId={readingsProject} onProjectChange={setSelectedProject} />
+                  <ReadingsPanel
+                    projects={recentProjects}
+                    projectId={readingsProject}
+                    onProjectChange={setSelectedProject}
+                  />
                   <ProjectsPanel
                     projects={recentProjects}
                     isLoading={projects.isPending}

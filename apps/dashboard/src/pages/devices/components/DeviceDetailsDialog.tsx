@@ -5,7 +5,7 @@ import { Button, notify } from '@uaipy/ui'
 import { DashboardDialog } from '../../../components/dashboard/DashboardDialog'
 import { errorMessage } from '../../../components/dashboard/QueryError'
 import { useActorMutations, useActors } from '../../../hooks/use-resources'
-import { deviceStatusView, deviceTypeLabel } from '../../../lib/format'
+import { deviceStatusView, deviceTypeLabel, formatRelative, lastSeen } from '../../../lib/format'
 import type { Actor, Device } from '../../../services/resources-service'
 
 function rangeLabel(range: Actor['alert']) {
@@ -59,6 +59,10 @@ export function DeviceDetailsDialog({
             <code>{device.serialNumber}</code>
           </dd>
         </div>
+        <div>
+          <dt>Última comunicação</dt>
+          <dd>{lastSeen(device) ? formatRelative(lastSeen(device)!) : 'Nunca enviou leituras'}</dd>
+        </div>
       </dl>
       <section aria-label="Sensores do dispositivo" className="dashboard-actor-list">
         <strong>Sensores e atuadores</strong>
@@ -68,8 +72,8 @@ export function DeviceDetailsDialog({
           <p role="alert">{errorMessage(actors.error, 'Erro ao carregar sensores.')}</p>
         ) : actors.data.length === 0 ? (
           <p>
-            Nenhum sensor cadastrado. As leituras enviadas pelo hardware precisam de um sensor com o
-            mesmo nome.
+            Nenhum sensor ainda. Os sensores são criados automaticamente na primeira leitura enviada
+            pelo hardware (pelo nome em actor_name), ou você pode cadastrá-los aqui.
           </p>
         ) : (
           <ul>

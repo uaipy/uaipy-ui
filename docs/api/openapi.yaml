@@ -1169,7 +1169,18 @@ components:
     Device:
       type: object
       required:
-        [id, projectId, name, description, serialNumber, deviceType, status, createdAt, updatedAt]
+        [
+          id,
+          projectId,
+          name,
+          description,
+          serialNumber,
+          deviceType,
+          status,
+          lastSeenAt,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id: { type: string }
         projectId: { type: string }
@@ -1177,9 +1188,18 @@ components:
         description: { type: string }
         serialNumber: { type: string }
         deviceType: { $ref: '#/components/schemas/DeviceType' }
-        status: { $ref: '#/components/schemas/DeviceStatus' }
+        status:
+          allOf:
+            - $ref: '#/components/schemas/DeviceStatus'
+          description: |
+            Status exibido. Um dispositivo online que não envia leituras há mais de
+            DEVICE_OFFLINE_AFTER_MINUTES (padrão 30) é retornado como offline.
+        lastSeenAt:
+          type: [string, 'null']
+          format: date-time
+          description: Última vez que o dispositivo enviou leituras (null = nunca).
         createdAt: { type: string, format: date-time }
-        updatedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, description: Última edição do cadastro }
 
     DeviceEnvelope:
       allOf:
@@ -1307,6 +1327,7 @@ components:
               serialNumber: { type: string }
               deviceType: { $ref: '#/components/schemas/DeviceType' }
               status: { $ref: '#/components/schemas/DeviceStatus' }
+              lastSeenAt: { type: [string, 'null'], format: date-time }
               actors:
                 type: array
                 items:

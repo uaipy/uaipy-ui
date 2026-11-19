@@ -610,10 +610,21 @@ export interface components {
             description: string;
             serialNumber: string;
             deviceType: components["schemas"]["DeviceType"];
+            /** @description Status exibido. Um dispositivo online que não envia leituras há mais de
+             *     DEVICE_OFFLINE_AFTER_MINUTES (padrão 30) é retornado como offline.
+             *      */
             status: components["schemas"]["DeviceStatus"];
+            /**
+             * Format: date-time
+             * @description Última vez que o dispositivo enviou leituras (null = nunca).
+             */
+            lastSeenAt: string | null;
             /** Format: date-time */
             createdAt: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Última edição do cadastro
+             */
             updatedAt: string;
         };
         DeviceEnvelope: components["schemas"]["SuccessEnvelope"] & {
@@ -701,6 +712,8 @@ export interface components {
                 serialNumber?: string;
                 deviceType?: components["schemas"]["DeviceType"];
                 status?: components["schemas"]["DeviceStatus"];
+                /** Format: date-time */
+                lastSeenAt?: string | null;
                 actors?: {
                     actorId?: string;
                     actorName?: string;

@@ -9,7 +9,7 @@ export function LandingHeader() {
       <nav aria-label="Navegação principal">
         <a href="#projeto">Sobre o projeto</a>
         <a href="#demonstracao">Demonstração</a>
-        <a href="https://github.com/uaipy-ui" target="_blank" rel="noreferrer">
+        <a href="https://github.com" target="_blank" rel="noreferrer">
           Repositório
         </a>
         <a href="#contato">Fale conosco</a>

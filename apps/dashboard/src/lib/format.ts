@@ -35,6 +35,11 @@ export function formatAgo(iso: string, now = Date.now()) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+/** Última comunicação do dispositivo (lastSeenAt), ou null se nunca enviou leituras. */
+export function lastSeen(device: Pick<Device, 'lastSeenAt'>) {
+  return device.lastSeenAt ?? null
+}
+
 export const deviceTypeLabel: Record<Device['deviceType'], string> = {
   sensor: 'Sensor',
   actuator: 'Atuador',
