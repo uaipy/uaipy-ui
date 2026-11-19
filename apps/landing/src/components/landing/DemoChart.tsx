@@ -1,0 +1,121 @@
+import { useCallback, useMemo } from 'react'
+import * as echarts from 'echarts/core'
+import { BarChart, LineChart } from 'echarts/charts'
+import { AriaComponent, GridComponent, TooltipComponent } from 'echarts/components'
+import { SVGRenderer } from 'echarts/renderers'
+import type { EChartsOption } from 'echarts'
+
+import type { PublicActor } from '../../entities/public-data'
+import { niceTicks, sortReadings, withUnit } from '../../lib/readings'
+
+echarts.use([BarChart, LineChart, AriaComponent, GridComponent, TooltipComponent, SVGRenderer])
+
+export type DemoChartVariant = 'line' | 'bar'
+
+const fontFamily = "'Inter Variable', Inter, sans-serif"
+const tooltipDate = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+function buildOption(actor: PublicActor, variant: DemoChartVariant): EChartsOption {
+  const readings = sortReadings(actor.data)
+  const values = readings.map((reading) => reading.value)
+  // Barras partem de zero; a escala "redonda" é recalculada para esse intervalo.
+  const min = Math.min(...values)
+  const ticks = niceTicks(variant === 'bar' ? Math.min(0, min) : min, Math.max(...values))
+  const lo = ticks[0]
+  const hi = ticks[ticks.length - 1]
+  const unit = actor.unitOfMeasurement
+  return {
+    animation: false,
+    aria: { enabled: true },
+    color: ['#4887f6'],
+    textStyle: { fontFamily },
+    grid: { top: 16, right: 16, bottom: 32, left: 64 },
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      axisPointer: { type: variant === 'bar' ? 'shadow' : 'line' },
+      backgroundColor: '#fff',
+      borderColor: '#eee',
+      padding: [10, 12],
+      textStyle: { color: '#1f1f1f', fontSize: 12, fontFamily },
+      extraCssText: 'box-shadow: 0 4px 10px rgb(0 0 0 / 8%); border-radius: 8px;',
+      formatter: (params) => {
+        const [item] = (Array.isArray(params) ? params : [params]) as unknown as {
+          marker: string
+          value: [string, number]
+        }[]
+        if (!item) return ''
+        return `<div style="margin-bottom:6px;color:#8e8e8e">${tooltipDate.format(new Date(item.value[0]))}</div>${item.marker}${actor.actorName} <strong style="margin-left:8px">${withUnit(item.value[1], unit)}</strong>`
+      },
+    },
+    xAxis: {
+      type: 'time',
+      axisTick: { show: true, lineStyle: { color: '#d2d7d9' } },
+      axisLine: { lineStyle: { color: '#d2d7d9' } },
+      axisLabel: { color: '#868c92', fontSize: 12, hideOverlap: true, formatter: '{HH}:{mm}' },
+    },
+    yAxis: {
+      type: 'value',
+      min: lo,
+      max: hi,
+      interval: (hi - lo) / Math.max(1, ticks.length - 1),
+      axisLabel: {
+        color: '#8e8e8e',
+        fontSize: 12,
+        formatter: (value: number) => withUnit(value, unit),
+      },
+      splitLine: { lineStyle: { color: '#eeeeee', type: 'dashed' } },
+    },
+    series: [
+      variant === 'bar'
+        ? {
+            type: 'bar',
+            name: actor.actorName,
+            data: readings.map((reading) => [reading.timestamp, reading.value]),
+            barMaxWidth: 18,
+            itemStyle: { borderRadius: [3, 3, 0, 0] },
+          }
+        : {
+            type: 'line',
+            name: actor.actorName,
+            data: readings.map((reading) => [reading.timestamp, reading.value]),
+            showSymbol: false,
+            symbolSize: 7,
+            lineStyle: { width: 2 },
+            areaStyle: { color: 'rgba(72, 135, 246, 0.2)' },
+          },
+    ],
+  }
+}
+
+export function DemoChart({ actor, variant }: { actor: PublicActor; variant: DemoChartVariant }) {
+  const option = useMemo(() => buildOption(actor, variant), [actor, variant])
+  // Callback ref com cleanup (React 19): recria o gráfico quando sensor ou tipo mudam.
+  const attachChart = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element) return
+      const chart = echarts.init(element, undefined, { renderer: 'svg' })
+      chart.setOption(option)
+      const observer = new ResizeObserver(() => chart.resize())
+      observer.observe(element)
+      return () => {
+        observer.disconnect()
+        chart.dispose()
+      }
+    },
+    [option],
+  )
+  return (
+    <div
+      className="demo-chart-canvas"
+      ref={attachChart}
+      role="img"
+      aria-label={`Gráfico de ${actor.actorName} com as últimas ${actor.data.length} leituras`}
+    />
+  )
+}

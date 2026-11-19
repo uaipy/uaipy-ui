@@ -48,27 +48,14 @@ export function niceTicks(min: number, max: number, count = 5) {
   return ticks
 }
 
-/** Pontos de uma polilinha SVG num viewBox width x height, na escala [lo, hi]. */
-export function chartPoints(
-  readings: PublicReading[],
-  width: number,
-  height: number,
-  domain?: [number, number],
-) {
-  const sorted = sortReadings(readings)
-  if (sorted.length === 0) return []
-  const values = sorted.map((reading) => reading.value)
-  const [lo, hi] = domain ?? [Math.min(...values), Math.max(...values)]
-  const range = hi - lo || 1
-  return sorted.map((reading, index) => ({
-    x: sorted.length === 1 ? width / 2 : (index / (sorted.length - 1)) * width,
-    y: (1 - (reading.value - lo) / range) * height,
-    reading,
-  }))
-}
-
 export function formatNumber(value: number) {
   return new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)
+}
+
+/** "40ºC", "60%", "3 V": unidade colada quando é grau ou porcentagem. */
+export function withUnit(value: number, unit: string) {
+  const number = formatNumber(value)
+  return /^(°|º|%)/.test(unit) ? `${number}${unit}` : `${number} ${unit}`
 }
 
 export function formatTime(iso: string) {

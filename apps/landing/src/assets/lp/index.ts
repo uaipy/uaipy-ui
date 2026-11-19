@@ -1,4 +1,3 @@
-import background from './Background.svg'
 import heroDevice from './hero-device.svg'
 import logo from './logo.svg'
 import partnerMark from './partner-mark.svg'
@@ -8,7 +7,6 @@ import story2 from './story-2.svg'
 import story3 from './story-3.svg'
 
 export const lpAssets = {
-  background,
   heroDevice,
   logo,
   partnerMark,

@@ -1,20 +1,31 @@
-import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Cpu, Folder, Inbox, Radio, Tag } from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ChartColumn,
+  ChartLine,
+  Cpu,
+  Folder,
+  Inbox,
+  Radio,
+  Tag,
+} from 'lucide-react'
 import type { PublicActor } from '../../entities/public-data'
 import { usePublicData } from '../../hooks/use-public-data'
 import {
-  chartPoints,
   formatNumber,
   formatRelative,
-  formatTime,
-  niceTicks,
   readingStats,
   sampleProjects,
   selectableDevices,
+  withUnit,
 } from '../../lib/readings'
+import type { DemoChartVariant } from './DemoChart'
 
-const PLOT_WIDTH = 1000
-const PLOT_HEIGHT = 300
+const DemoChart = lazy(() =>
+  import('./DemoChart').then((module) => ({ default: module.DemoChart })),
+)
 
 const deviceTypeLabel = { sensor: 'Sensor', actuator: 'Atuador', gateway: 'Gateway' } as const
 const statusLabel = { online: 'Online', offline: 'Sem conexão', error: 'Com erro' } as const
@@ -23,12 +34,6 @@ const trend = {
   down: { label: 'Queda', icon: ArrowDown },
   stable: { label: 'Estável', icon: ArrowRight },
 } as const
-
-/** "40ºC", "60%", "3 V": unidade colada quando é grau ou porcentagem. */
-function withUnit(value: number, unit: string) {
-  const number = formatNumber(value)
-  return /^(°|º|%)/.test(unit) ? `${number}${unit}` : `${number} ${unit}`
-}
 
 export function DemoSection() {
   const { data, error, isLoading } = usePublicData()
@@ -40,6 +45,7 @@ export function DemoSection() {
   )
   const [deviceId, setDeviceId] = useState('')
   const [actorId, setActorId] = useState('')
+  const [variant, setVariant] = useState<DemoChartVariant>('line')
 
   const selected = options.find((option) => option.device.deviceId === deviceId) ?? options[0]
   const actors = selected.device.actors.filter((actor) => actor.data.length > 0)
@@ -147,7 +153,34 @@ export function DemoSection() {
           )}
         </div>
 
-        <ReadingsChart actor={actor} />
+        <figure className="demo-chart">
+          <figcaption className="demo-chart-head">
+            <span>
+              {actor.actorName} · últimas {actor.data.length} leituras
+            </span>
+            <span className="chart-variant-toggle" role="group" aria-label="Tipo de gráfico">
+              <button
+                type="button"
+                aria-pressed={variant === 'line'}
+                onClick={() => setVariant('line')}
+              >
+                <ChartLine aria-hidden="true" size={16} />
+                Linha
+              </button>
+              <button
+                type="button"
+                aria-pressed={variant === 'bar'}
+                onClick={() => setVariant('bar')}
+              >
+                <ChartColumn aria-hidden="true" size={16} />
+                Barras
+              </button>
+            </span>
+          </figcaption>
+          <Suspense fallback={<div className="demo-chart-canvas" role="status" />}>
+            <DemoChart actor={actor} variant={variant} />
+          </Suspense>
+        </figure>
 
         <div className="demo-sensors">
           {actors.map((item) => (
@@ -161,47 +194,6 @@ export function DemoSection() {
         </div>
       </div>
     </section>
-  )
-}
-
-function ReadingsChart({ actor }: { actor: PublicActor }) {
-  const values = actor.data.map((reading) => reading.value)
-  const ticks = niceTicks(Math.min(...values), Math.max(...values))
-  const domain: [number, number] = [ticks[0], ticks[ticks.length - 1]]
-  const points = chartPoints(actor.data, PLOT_WIDTH, PLOT_HEIGHT, domain)
-  const line = points.map((point) => `${point.x},${point.y}`).join(' ')
-  const area = `0,${PLOT_HEIGHT} ${line} ${PLOT_WIDTH},${PLOT_HEIGHT}`
-  const step = Math.max(1, Math.ceil(points.length / 10))
-  const labels = points.filter((_, index) => index % step === 0)
-  return (
-    <figure
-      className="demo-chart"
-      aria-label={`Gráfico de ${actor.actorName} com as últimas ${points.length} leituras`}
-    >
-      <div className="demo-chart-body">
-        <ol className="demo-chart-grid" aria-hidden="true">
-          {[...ticks].reverse().map((tick) => (
-            <li key={tick}>
-              <span>{withUnit(tick, actor.unitOfMeasurement)}</span>
-            </li>
-          ))}
-        </ol>
-        <svg
-          className="demo-chart-plot"
-          viewBox={`0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}`}
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <polygon points={area} className="demo-chart-area" />
-          <polyline points={line} className="demo-chart-line" vectorEffect="non-scaling-stroke" />
-        </svg>
-      </div>
-      <figcaption className="demo-chart-x">
-        {labels.map((point) => (
-          <span key={point.reading.id}>{formatTime(point.reading.timestamp)}</span>
-        ))}
-      </figcaption>
-    </figure>
   )
 }
 

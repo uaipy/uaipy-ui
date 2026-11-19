@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartPoints, niceTicks, readingStats, sampleProjects, selectableDevices } from './readings'
+import { niceTicks, readingStats, sampleProjects, selectableDevices, withUnit } from './readings'
 
 const at = (minute: number, value: number) => ({
   id: String(minute),
@@ -13,11 +13,8 @@ describe('readings', () => {
     expect(stats).toMatchObject({ last: 30, min: 10, max: 30, avg: 20, trend: 'up' })
   })
 
-  it('retorna null sem leituras e pontos dentro do viewBox', () => {
+  it('retorna null sem leituras', () => {
     expect(readingStats([])).toBeNull()
-    const points = chartPoints([at(0, 5), at(1, 15)], 600, 200)
-    expect(points.map((point) => point.x)).toEqual([0, 600])
-    expect(points.every((point) => point.y >= 0 && point.y <= 200)).toBe(true)
   })
 
   it('gera escala redonda que cobre os valores', () => {
@@ -25,6 +22,12 @@ describe('readings', () => {
     const ticks = niceTicks(48.3, 61.9)
     expect(ticks[0]).toBeLessThanOrEqual(48.3)
     expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(61.9)
+  })
+
+  it('formata valores com unidade', () => {
+    expect(withUnit(22.5, '°C')).toBe('22,5°C')
+    expect(withUnit(60, '%')).toBe('60%')
+    expect(withUnit(3.3, 'V')).toBe('3,3 V')
   })
 
   it('só oferece dispositivos com leituras no seletor', () => {
