@@ -1,37 +1,48 @@
-import { useMemo, useState } from 'react'
-import { Download, Eye, Pencil, Trash2 } from 'lucide-react'
+import { useMemo } from 'react'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 import { createColumnHelper } from '@tanstack/react-table'
 
 import { DashboardDataTable, dashboardTableFeatures } from '../../../components/dashboard/DashboardDataTable'
-import type { HomeDevice } from '../../home/types'
+import { deviceStatusView, deviceTypeLabel, formatRelative } from '../../../lib/format'
+import type { Device } from '../../../services/resources-service'
 
-const column = createColumnHelper<typeof dashboardTableFeatures, HomeDevice>()
+const column = createColumnHelper<typeof dashboardTableFeatures, Device>()
 
 interface DevicesTableProps {
-  devices: HomeDevice[]
+  devices: Device[]
+  projectNames: Map<string, string>
   isLoading: boolean
+  emptyMessage: string
+  onView: (device: Device) => void
+  onEdit: (device: Device) => void
+  onDelete: (device: Device) => void
 }
 
-export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
-  const [selectedDevice, setSelectedDevice] = useState<HomeDevice | null>(null)
+export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, onView, onEdit, onDelete }: DevicesTableProps) {
   const columns = useMemo(() => column.columns([
     column.accessor('name', { header: 'Nome do Dispositivo' }),
-    column.accessor('status', { header: 'Status', cell: ({ row }) => <span className={`home-device-status ${row.original.statusClass}`}><span className="home-device-dot" />{row.original.status}</span> }),
-    column.accessor('project', { header: 'Projeto' }),
-    column.accessor('lastUpdated', { header: 'Última Atualização' }),
+    column.accessor('deviceType', { header: 'Tipo', cell: ({ getValue }) => deviceTypeLabel[getValue()] }),
+    column.accessor('status', {
+      header: 'Status',
+      cell: ({ getValue }) => {
+        const view = deviceStatusView[getValue()]
+        return <span className={`home-device-status ${view.className}`}><span className="home-device-dot" />{view.label}</span>
+      },
+    }),
+    column.accessor((device) => projectNames.get(device.projectId) ?? '—', { id: 'project', header: 'Projeto' }),
+    column.accessor('updatedAt', { header: 'Última Atualização', cell: ({ getValue }) => formatRelative(getValue()) }),
     column.display({
       id: 'actions',
       header: 'Ações',
       enableSorting: false,
       cell: ({ row }) => <div className="dashboard-row-actions">
-        <Button variant="ghost" size="small" aria-label={`Visualizar ${row.original.name}`} onClick={() => setSelectedDevice(row.original)}><Eye size={18} /></Button>
-        <Button variant="ghost" size="small" aria-label={`Editar ${row.original.name}`} onClick={() => setSelectedDevice(row.original)}><Pencil size={18} /></Button>
-        <Button variant="ghost" size="small" aria-label={`Baixar dados de ${row.original.name}`} onClick={() => setSelectedDevice(row.original)}><Download size={18} /></Button>
-        <Button variant="ghost" size="small" className="dashboard-delete-action" aria-label={`Excluir ${row.original.name}`} onClick={() => setSelectedDevice(row.original)}><Trash2 size={18} /></Button>
+        <Button variant="ghost" size="small" aria-label={`Ver sensores de ${row.original.name}`} onClick={() => onView(row.original)}><Eye size={18} /></Button>
+        <Button variant="ghost" size="small" aria-label={`Editar ${row.original.name}`} onClick={() => onEdit(row.original)}><Pencil size={18} /></Button>
+        <Button variant="ghost" size="small" className="dashboard-delete-action" aria-label={`Excluir ${row.original.name}`} onClick={() => onDelete(row.original)}><Trash2 size={18} /></Button>
       </div>,
     }),
-  ]), [])
+  ]), [projectNames, onView, onEdit, onDelete])
   return (
     <section className="dashboard-panel dashboard-device-table" aria-labelledby="all-devices-heading">
       <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="all-devices-heading">Todos os dispositivos</Typography><p>Status e última atualização dos dispositivos cadastrados</p></div>
@@ -40,11 +51,10 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
           className="dashboard-devices-data-table"
           columns={columns}
           data={devices}
-          caption="Dispositivos cadastrados, status, projeto, atualização e ações"
-          emptyMessage="Nenhum dispositivo corresponde à busca."
+          caption="Dispositivos cadastrados, tipo, status, projeto, atualização e ações"
+          emptyMessage={emptyMessage}
         />
       )}
-      {selectedDevice && <div className="dashboard-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedDevice(null) }}><section className="dashboard-dialog" role="dialog" aria-modal="true" aria-labelledby="device-details-title"><div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="device-details-title">{selectedDevice.name}</Typography><p>Detalhes do dispositivo</p></div><dl className="dashboard-device-detail"><div><dt>Status</dt><dd>{selectedDevice.status}</dd></div><div><dt>Projeto</dt><dd>{selectedDevice.project}</dd></div><div><dt>IP</dt><dd>{selectedDevice.ip}</dd></div><div><dt>Última atualização</dt><dd>{selectedDevice.lastUpdated}</dd></div></dl><Button type="button" variant="ghost" onClick={() => setSelectedDevice(null)}>Fechar</Button></section></div>}
     </section>
   )
 }

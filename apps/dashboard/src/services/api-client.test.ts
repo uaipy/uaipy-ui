@@ -2,7 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, toApiError, unwrap } from './api-client'
 import { sessionStore } from '../lib/session'
 
-const session = { token: 'jwt-123', user: { id: '1', name: 'Ana', role: 'scientist' as const } }
+const session = {
+  token: 'jwt-123',
+  user: {
+    id: '1',
+    name: 'Ana',
+    username: 'ana',
+    email: 'ana@uaipy.com.br',
+    phone: '5534999999999',
+    role: 'scientist' as const,
+  },
+}
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn<(request: Request) => Promise<Response>>(

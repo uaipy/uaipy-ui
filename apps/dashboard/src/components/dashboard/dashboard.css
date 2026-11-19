@@ -399,3 +399,17 @@
   .dashboard-sensor-table,
   .dashboard-device-table { padding: 18px 14px; }
 }
+
+/* Estados de query e detalhe de dispositivo (integração com a API) */
+.dashboard-query-state { display: grid; gap: 6px; justify-items: start; padding: 24px; border: 1px dashed #bdddff; border-radius: 10px; color: #4b4b4b; }
+.dashboard-query-state strong { color: #07124b; }
+.dashboard-query-state p { margin: 0; }
+.dashboard-project-list .home-project-top .dashboard-row-actions { margin-left: auto; }
+.dashboard-dialog .dashboard-delete-confirm { background: #ec2d30; border-color: #ec2d30; color: #fff; }
+.dashboard-actor-list { display: grid; gap: 8px; color: #07124b; font-size: 14px; }
+.dashboard-actor-list p { margin: 0; color: #4b4b4b; }
+.dashboard-actor-list ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; }
+.dashboard-actor-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 12px; border: 1px solid #e4f2ff; border-radius: 8px; }
+.dashboard-actor-list li > span:nth-child(2) { grid-column: 1; color: #6b6b6b; font-size: 12px; }
+.dashboard-actor-list li > button { grid-column: 2; grid-row: 1 / span 2; }
+.dashboard-device-detail code { font-size: 13px; word-break: break-all; }

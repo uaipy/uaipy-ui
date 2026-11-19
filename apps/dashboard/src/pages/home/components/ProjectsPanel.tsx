@@ -3,7 +3,7 @@ import { Button, Typography } from '@uaipy/ui'
 
 import type { HomeProject } from '../types'
 import { HomeIcon } from './HomeIcon'
-import { ProjectCard } from './ProjectCard'
+import { ProjectCard, homeProjectMeta } from './ProjectCard'
 import { ProjectFilter } from './ProjectFilter'
 
 interface ProjectsPanelProps {
@@ -25,7 +25,7 @@ export function ProjectsPanel({ projects, filter, onFilterChange, onSelectProjec
         </div>
       </div>
       <div className="home-project-list">
-        {visibleProjects.length ? visibleProjects.map((project) => <ProjectCard key={project.name} project={project} onSelect={() => onSelectProject(project.name)} />) : <p className="home-filter-empty">Nenhum projeto corresponde a este filtro.</p>}
+        {visibleProjects.length ? visibleProjects.map((project) => <ProjectCard key={project.name} name={project.name} activity={project.activity} meta={homeProjectMeta(project)} onSelect={() => onSelectProject(project.name)} />) : <p className="home-filter-empty">Nenhum projeto corresponde a este filtro.</p>}
       </div>
     </section>
   )

@@ -525,27 +525,27 @@ export interface components {
             user: components["schemas"]["AuthUser"];
         };
         AuthUser: {
-            id?: string;
-            name?: string;
-            username?: string;
+            id: string;
+            name: string;
+            username: string;
             /** Format: email */
-            email?: string;
-            phone?: string;
-            role?: components["schemas"]["UserRole"];
+            email: string;
+            phone: string;
+            role: components["schemas"]["UserRole"];
         };
         User: {
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
             /** Format: email */
-            email?: string;
+            email: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         UserEnvelope: components["schemas"]["SuccessEnvelope"] & {
-            data?: {
-                user?: components["schemas"]["User"];
+            data: {
+                user: components["schemas"]["User"];
             };
         };
         CreateUserRequest: {
@@ -563,27 +563,27 @@ export interface components {
         /** @enum {string} */
         ProjectVisibility: "public" | "private";
         Project: {
-            id?: string;
-            userId?: string;
-            name?: string;
-            description?: string;
-            visibility?: components["schemas"]["ProjectVisibility"];
+            id: string;
+            userId: string;
+            name: string;
+            description: string;
+            visibility: components["schemas"]["ProjectVisibility"];
             /** @description IDs de tags */
-            tags?: string[];
+            tags: string[];
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         ProjectList: {
-            projects?: components["schemas"]["Project"][];
-            total?: number;
-            page?: number;
-            limit?: number;
+            projects: components["schemas"]["Project"][];
+            total: number;
+            page: number;
+            limit: number;
         };
         ProjectEnvelope: components["schemas"]["SuccessEnvelope"] & {
-            data?: {
-                project?: components["schemas"]["Project"];
+            data: {
+                project: components["schemas"]["Project"];
             };
         };
         CreateProjectRequest: {
@@ -604,20 +604,20 @@ export interface components {
         /** @enum {string} */
         DeviceStatus: "online" | "offline" | "error";
         Device: {
-            id?: string;
-            projectId?: string;
-            name?: string;
-            description?: string;
-            serialNumber?: string;
-            deviceType?: components["schemas"]["DeviceType"];
-            status?: components["schemas"]["DeviceStatus"];
+            id: string;
+            projectId: string;
+            name: string;
+            description: string;
+            serialNumber: string;
+            deviceType: components["schemas"]["DeviceType"];
+            status: components["schemas"]["DeviceStatus"];
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            updatedAt?: string;
+            updatedAt: string;
         };
         DeviceEnvelope: components["schemas"]["SuccessEnvelope"] & {
-            data?: components["schemas"]["Device"];
+            data: components["schemas"]["Device"];
         };
         CreateDeviceRequest: {
             projectId: string;
@@ -638,20 +638,20 @@ export interface components {
             max_value?: number;
         };
         Actor: {
-            id?: string;
-            device_id?: string;
-            name?: string;
-            unit_of_measurement?: string;
+            id: string;
+            device_id: string;
+            name: string;
+            unit_of_measurement: string;
             alert?: components["schemas"]["Range"];
             health?: components["schemas"]["Range"];
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         ActorEnvelope: components["schemas"]["SuccessEnvelope"] & {
-            data?: {
-                actor?: components["schemas"]["Actor"];
+            data: {
+                actor: components["schemas"]["Actor"];
             };
         };
         CreateActorRequest: {
@@ -669,33 +669,33 @@ export interface components {
             health?: components["schemas"]["Range"];
         };
         ActorData: {
-            id?: string;
-            actor_id?: string;
-            value?: number;
+            id: string;
+            actor_id: string;
+            value: number;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         Tag: {
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
             /** Format: date-time */
-            created_at?: string;
+            created_at: string;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         TagEnvelope: components["schemas"]["SuccessEnvelope"] & {
-            data?: {
-                tag?: components["schemas"]["Tag"];
+            data: {
+                tag: components["schemas"]["Tag"];
             };
         };
         PublicProjectsDataList: {
-            projects?: components["schemas"]["PublicProjectData"][];
-            total?: number;
+            projects: components["schemas"]["PublicProjectData"][];
+            total: number;
         };
         PublicProjectData: {
-            projectId?: string;
-            projectName?: string;
-            devices?: {
+            projectId: string;
+            projectName: string;
+            devices: {
                 deviceId?: string;
                 deviceName?: string;
                 serialNumber?: string;
@@ -741,7 +741,7 @@ export interface components {
             content: {
                 "application/json": components["schemas"]["SuccessEnvelope"] & {
                     data?: {
-                        message?: string;
+                        message: string;
                     };
                 };
             };
@@ -848,7 +848,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: components["schemas"]["HealthStatus"];
+                        data: components["schemas"]["HealthStatus"];
                     };
                 };
             };
@@ -872,11 +872,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
+                        data: {
                             /** @example Hello, World! */
-                            message?: string;
+                            message: string;
                             /** Format: date-time */
-                            timestamp?: string;
+                            timestamp: string;
                         };
                     };
                 };
@@ -908,7 +908,7 @@ export interface operations {
                         /** @example Token de acesso enviado com sucesso para o seu e-mail */
                         message: string;
                         data: {
-                            message?: string;
+                            message: string;
                         };
                     };
                 };
@@ -969,9 +969,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            users?: components["schemas"]["User"][];
-                            count?: number;
+                        data: {
+                            users: components["schemas"]["User"][];
+                            count: number;
                         };
                     };
                 };
@@ -1089,7 +1089,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: components["schemas"]["ProjectList"];
+                        data: components["schemas"]["ProjectList"];
                     };
                 };
             };
@@ -1209,9 +1209,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            devices?: components["schemas"]["Device"][];
-                            total?: number;
+                        data: {
+                            devices: components["schemas"]["Device"][];
+                            total: number;
                         };
                     };
                 };
@@ -1332,8 +1332,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            actors?: components["schemas"]["Actor"][];
+                        data: {
+                            actors: components["schemas"]["Actor"][];
                         };
                     };
                 };
@@ -1458,9 +1458,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            data?: components["schemas"]["ActorData"][];
-                            total?: number;
+                        data: {
+                            data: components["schemas"]["ActorData"][];
+                            total: number;
                         };
                     };
                 };
@@ -1495,8 +1495,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            actor_data?: components["schemas"]["ActorData"];
+                        data: {
+                            actor_data: components["schemas"]["ActorData"];
                         };
                     };
                 };
@@ -1519,8 +1519,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            tags?: components["schemas"]["Tag"][];
+                        data: {
+                            tags: components["schemas"]["Tag"][];
                         };
                     };
                 };
@@ -1640,7 +1640,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: components["schemas"]["PublicProjectsDataList"];
+                        data: components["schemas"]["PublicProjectsDataList"];
                     };
                 };
             };
@@ -1668,7 +1668,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: components["schemas"]["PublicProjectData"];
+                        data: components["schemas"]["PublicProjectData"];
                     };
                 };
             };
@@ -1696,11 +1696,11 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            message?: string;
-                            jobs?: string[];
+                        data: {
+                            message: string;
+                            jobs: string[];
                             /** Format: date-time */
-                            timestamp?: string;
+                            timestamp: string;
                         };
                     };
                 };
@@ -1731,12 +1731,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            message?: string;
-                            messageId?: string;
-                            queueMessageId?: string;
+                        data: {
+                            message: string;
+                            messageId: string;
+                            queueMessageId: string;
                             /** Format: date-time */
-                            timestamp?: string;
+                            timestamp: string;
                         };
                     };
                 };
@@ -1781,12 +1781,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuccessEnvelope"] & {
-                        data?: {
-                            success?: boolean;
-                            messageId?: string;
+                        data: {
+                            success: boolean;
+                            messageId: string;
                             /** Format: date-time */
-                            timestamp?: string;
-                            error?: string;
+                            timestamp: string;
+                            error: string;
                         };
                     };
                 };

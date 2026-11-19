@@ -66,7 +66,8 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data: { $ref: '#/components/schemas/HealthStatus' }
 
   /hello:
@@ -87,9 +88,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [message, timestamp]
                         properties:
                           message: { type: string, example: 'Hello, World!' }
                           timestamp: { type: string, format: date-time }
@@ -129,6 +132,7 @@ paths:
                     { type: string, example: Token de acesso enviado com sucesso para o seu e-mail }
                   data:
                     type: object
+                    required: [message]
                     properties:
                       message: { type: string }
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -181,9 +185,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [users, count]
                         properties:
                           users: { type: array, items: { $ref: '#/components/schemas/User' } }
                           count: { type: integer }
@@ -272,7 +278,8 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data: { $ref: '#/components/schemas/ProjectList' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -354,9 +361,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [devices, total]
                         properties:
                           devices: { type: array, items: { $ref: '#/components/schemas/Device' } }
                           total: { type: integer }
@@ -441,9 +450,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [actors]
                         properties:
                           actors: { type: array, items: { $ref: '#/components/schemas/Actor' } }
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -530,9 +541,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [data, total]
                         properties:
                           data: { type: array, items: { $ref: '#/components/schemas/ActorData' } }
                           total: { type: integer }
@@ -560,9 +573,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [actor_data]
                         properties:
                           actor_data: { $ref: '#/components/schemas/ActorData' }
 
@@ -580,9 +595,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [tags]
                         properties:
                           tags: { type: array, items: { $ref: '#/components/schemas/Tag' } }
     post:
@@ -665,7 +682,8 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data: { $ref: '#/components/schemas/PublicProjectsDataList' }
         '400': { $ref: '#/components/responses/ValidationError' }
 
@@ -689,7 +707,8 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data: { $ref: '#/components/schemas/PublicProjectData' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -719,9 +738,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [message, jobs, timestamp]
                         properties:
                           message: { type: string }
                           jobs: { type: array, items: { type: string } }
@@ -752,9 +773,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [message, messageId, queueMessageId, timestamp]
                         properties:
                           message: { type: string }
                           messageId: { type: string }
@@ -795,9 +818,11 @@ paths:
               schema:
                 allOf:
                   - $ref: '#/components/schemas/SuccessEnvelope'
-                  - properties:
+                  - required: [data]
+                    properties:
                       data:
                         type: object
+                        required: [success, messageId, timestamp, error]
                         properties:
                           success: { type: boolean }
                           messageId: { type: string }
@@ -886,6 +911,7 @@ components:
               - properties:
                   data:
                     type: object
+                    required: [message]
                     properties:
                       message: { type: string }
     ValidationError:
@@ -1033,6 +1059,7 @@ components:
 
     AuthUser:
       type: object
+      required: [id, name, username, email, phone, role]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1043,6 +1070,7 @@ components:
 
     User:
       type: object
+      required: [id, name, email, createdAt, updatedAt]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1053,9 +1081,11 @@ components:
     UserEnvelope:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
-        - properties:
+        - required: [data]
+          properties:
             data:
               type: object
+              required: [user]
               properties:
                 user: { $ref: '#/components/schemas/User' }
 
@@ -1080,6 +1110,7 @@ components:
 
     Project:
       type: object
+      required: [id, userId, name, description, visibility, tags, createdAt, updatedAt]
       properties:
         id: { type: string }
         userId: { type: string }
@@ -1092,6 +1123,7 @@ components:
 
     ProjectList:
       type: object
+      required: [projects, total, page, limit]
       properties:
         projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
         total: { type: integer }
@@ -1101,9 +1133,11 @@ components:
     ProjectEnvelope:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
-        - properties:
+        - required: [data]
+          properties:
             data:
               type: object
+              required: [project]
               properties:
                 project: { $ref: '#/components/schemas/Project' }
 
@@ -1134,6 +1168,8 @@ components:
 
     Device:
       type: object
+      required:
+        [id, projectId, name, description, serialNumber, deviceType, status, createdAt, updatedAt]
       properties:
         id: { type: string }
         projectId: { type: string }
@@ -1148,7 +1184,8 @@ components:
     DeviceEnvelope:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
-        - properties:
+        - required: [data]
+          properties:
             data: { $ref: '#/components/schemas/Device' }
 
     CreateDeviceRequest:
@@ -1178,6 +1215,7 @@ components:
 
     Actor:
       type: object
+      required: [id, device_id, name, unit_of_measurement, created_at, updated_at]
       properties:
         id: { type: string }
         device_id: { type: string }
@@ -1191,9 +1229,11 @@ components:
     ActorEnvelope:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
-        - properties:
+        - required: [data]
+          properties:
             data:
               type: object
+              required: [actor]
               properties:
                 actor: { $ref: '#/components/schemas/Actor' }
 
@@ -1217,6 +1257,7 @@ components:
 
     ActorData:
       type: object
+      required: [id, actor_id, value, timestamp]
       properties:
         id: { type: string }
         actor_id: { type: string }
@@ -1225,6 +1266,7 @@ components:
 
     Tag:
       type: object
+      required: [id, name, created_at, updated_at]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1234,20 +1276,24 @@ components:
     TagEnvelope:
       allOf:
         - $ref: '#/components/schemas/SuccessEnvelope'
-        - properties:
+        - required: [data]
+          properties:
             data:
               type: object
+              required: [tag]
               properties:
                 tag: { $ref: '#/components/schemas/Tag' }
 
     PublicProjectsDataList:
       type: object
+      required: [projects, total]
       properties:
         projects: { type: array, items: { $ref: '#/components/schemas/PublicProjectData' } }
         total: { type: integer }
 
     PublicProjectData:
       type: object
+      required: [projectId, projectName, devices]
       properties:
         projectId: { type: string }
         projectName: { type: string }
