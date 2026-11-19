@@ -32,17 +32,37 @@ export function readingStats(readings: PublicReading[]): ReadingStats | null {
   }
 }
 
-/** Pontos de uma polilinha SVG num viewBox width x height (com margem vertical). */
-export function chartPoints(readings: PublicReading[], width: number, height: number) {
+/** Escala "redonda" para o eixo Y (ex.: 0, 10, 20, 30, 40). */
+export function niceTicks(min: number, max: number, count = 5) {
+  if (min === max) {
+    min -= 1
+    max += 1
+  }
+  const raw = (max - min) / (count - 1)
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * magnitude).find((n) => n >= raw) ?? raw
+  const lo = Math.floor(min / step) * step
+  const hi = Math.ceil(max / step) * step
+  const ticks: number[] = []
+  for (let value = lo; value <= hi + step / 2; value += step) ticks.push(Number(value.toFixed(6)))
+  return ticks
+}
+
+/** Pontos de uma polilinha SVG num viewBox width x height, na escala [lo, hi]. */
+export function chartPoints(
+  readings: PublicReading[],
+  width: number,
+  height: number,
+  domain?: [number, number],
+) {
   const sorted = sortReadings(readings)
   if (sorted.length === 0) return []
   const values = sorted.map((reading) => reading.value)
-  const min = Math.min(...values)
-  const range = Math.max(...values) - min || 1
-  const pad = height * 0.1
+  const [lo, hi] = domain ?? [Math.min(...values), Math.max(...values)]
+  const range = hi - lo || 1
   return sorted.map((reading, index) => ({
     x: sorted.length === 1 ? width / 2 : (index / (sorted.length - 1)) * width,
-    y: pad + (1 - (reading.value - min) / range) * (height - pad * 2),
+    y: (1 - (reading.value - lo) / range) * height,
     reading,
   }))
 }

@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { lpAssets } from '../../assets/lp'
 
 export function HeroSection() {
@@ -13,7 +14,7 @@ export function HeroSection() {
             da Receita Federal do Brasil, possibilitando a criação das ideias aqui apresentadas.
           </p>
           <a className="primary-action" href="#projeto">
-            Conheça mais <span aria-hidden="true">→</span>
+            Conheça mais <Plus aria-hidden="true" size={18} />
           </a>
         </div>
         <div className="tag-list" aria-label="Características do projeto">

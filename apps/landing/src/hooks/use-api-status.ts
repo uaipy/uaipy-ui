@@ -1,9 +1,10 @@
-import useSWR from 'swr'
+import { useQuery } from '@tanstack/react-query'
 import type { ApiRootEntity } from '../entities/api-root'
 import { landingService } from '../services/landing-service'
 
 export function useApiStatus() {
-  return useSWR<ApiRootEntity>('landing-api-root', landingService.getPlatformStatus, {
-    revalidateOnFocus: false,
+  return useQuery<ApiRootEntity>({
+    queryKey: ['landing-api-root'],
+    queryFn: landingService.getPlatformStatus,
   })
 }

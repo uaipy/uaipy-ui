@@ -1,10 +1,10 @@
-import useSWR from 'swr'
+import { useQuery } from '@tanstack/react-query'
 import type { PublicProjectsData } from '../entities/public-data'
 import { getPublicProjectsData } from '../services/public-data-service'
 
 export function usePublicData() {
-  return useSWR<PublicProjectsData>('landing-public-data', getPublicProjectsData, {
-    revalidateOnFocus: false,
-    refreshInterval: 60_000,
+  return useQuery<PublicProjectsData>({
+    queryKey: ['landing-public-data'],
+    queryFn: getPublicProjectsData,
   })
 }

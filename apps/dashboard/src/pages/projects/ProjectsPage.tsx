@@ -8,9 +8,10 @@ import { DashboardMetrics, type DashboardMetric } from '../../components/dashboa
 import { ConfirmDialog, DashboardDialog } from '../../components/dashboard/DashboardDialog'
 import { QueryError, errorMessage } from '../../components/dashboard/QueryError'
 import { useDevices, useProjectMutations, useProjects } from '../../hooks/use-resources'
-import { formatDate, formatRelative } from '../../lib/format'
+import { formatAgo, formatDate } from '../../lib/format'
 import type { CreateProjectInput, Project } from '../../services/resources-service'
 import { ProjectCard } from '../home/components/ProjectCard'
+import { SummaryBadges } from '../../components/dashboard/SummaryBadges'
 
 const visibilityLabel: Record<Project['visibility'], string> = { public: 'Público', private: 'Privado' }
 
@@ -26,9 +27,9 @@ export function ProjectsPage() {
   const allDevices = devices.data ?? []
   const online = allDevices.filter((device) => device.status === 'online').length
   const metrics: DashboardMetric[] = [
-    { label: 'Projetos', value: String(projects.data?.total ?? 0), icon: Folder, tone: 'green', status: 'Cadastrados', statusTone: 'info' },
+    { label: 'Projetos ativos', value: String(projects.data?.total ?? 0), icon: Folder, tone: 'green', status: 'Cadastrados', statusTone: 'info' },
     { label: 'Dispositivos conectados', value: String(online), icon: Cpu, tone: 'blue', status: `de ${allDevices.length}`, statusTone: 'success' },
-    { label: 'Dispositivos sem conexão', value: String(allDevices.length - online), icon: Cpu, tone: 'red', status: 'Verificar', statusTone: 'danger' },
+    { label: 'Dispositivos sem conexão', value: String(allDevices.length - online), icon: Cpu, tone: 'red', status: allDevices.length - online ? 'Verificar' : 'Tudo conectado', statusTone: allDevices.length - online ? 'danger' : 'success' },
   ]
 
   const save = async (input: CreateProjectInput) => {
@@ -62,11 +63,12 @@ export function ProjectsPage() {
       activePage="projects"
       title="Projetos"
       description="Gerencie seus projetos e acompanhe os dispositivos vinculados"
-      action={<Button type="button" className="dashboard-header-action" onClick={() => setEditing('new')}><Plus aria-hidden="true" size={16} />Criar projeto</Button>}
+      badges={<SummaryBadges projects={list.length} online={online} offline={allDevices.length - online} />}
+      action={<Button type="button" className="dashboard-header-action" leftIcon={<Plus aria-hidden="true" size={16} />} onClick={() => setEditing('new')}>Criar projeto</Button>}
     >
       <div className="dashboard-project-layout">
         <section className="dashboard-panel dashboard-projects-panel" aria-labelledby="all-projects-heading">
-          <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="all-projects-heading">Todos os projetos</Typography><p>Seus projetos, do mais recente ao mais antigo</p></div>
+          <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="all-projects-heading">Todos os projetos</Typography><p>Projetos recentes e informações de cadastro</p></div>
           {projects.isPending ? <p role="status">Carregando projetos…</p>
             : projects.isError ? <QueryError error={projects.error} onRetry={() => projects.refetch()} />
             : list.length === 0 ? <p className="home-filter-empty">Você ainda não tem projetos. Crie o primeiro para cadastrar dispositivos.</p>
@@ -76,7 +78,7 @@ export function ProjectsPage() {
                   <ProjectCard
                     key={project.id}
                     name={project.name}
-                    activity={formatRelative(project.updatedAt)}
+                    activity={formatAgo(project.updatedAt)}
                     meta={[
                       { label: 'DESCRIÇÃO', icon: FileText, value: project.description },
                       { label: 'VISIBILIDADE', icon: Eye, value: visibilityLabel[project.visibility] },

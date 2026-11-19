@@ -40,7 +40,7 @@ export function ReadingsPanel({ projects, projectId, onProjectChange }: Readings
   return (
     <section id="leituras" className="home-panel home-readings" aria-labelledby="readings-heading">
       <div className="home-panel-heading">
-        <div><Typography as="h2" size="xl" id="readings-heading">Leituras recentes</Typography><p>Últimas 24h · clique na legenda para destacar um sensor</p></div>
+        <div><Typography as="h2" size="xl" id="readings-heading">Leituras recentes</Typography><p>Clique na legenda para visualizar melhor o dado</p></div>
         <label className="home-select-label">Selecione o projeto
           <select id="home-project-select" value={projectId} onChange={(event) => onProjectChange(event.target.value)}>
             <option value="">Selecione</option>

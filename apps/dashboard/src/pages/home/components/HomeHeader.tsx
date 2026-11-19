@@ -1,6 +1,7 @@
 import { AlertTriangle, Menu, X } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
+import { SummaryBadges } from '../../../components/dashboard/SummaryBadges'
 import { HomeIcon } from './HomeIcon'
 
 export interface HomeAlert {
@@ -24,8 +25,6 @@ function greeting(now = new Date()) {
   const hour = now.getHours()
   return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
 }
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export function HomeHeader({
   userName,
@@ -55,18 +54,8 @@ export function HomeHeader({
         {greeting()}
         {firstName ? `, ${firstName}` : ''}!
       </Typography>
-      <p>Aqui estão os dados gerais dos seus projetos</p>
-      <div className="home-summary-badges" aria-label="Resumo">
-        <span className="success">{plural(projects, 'projeto ativo', 'projetos ativos')}</span>
-        <span className="info">
-          {plural(online, 'dispositivo conectado', 'dispositivos conectados')}
-        </span>
-        {offline > 0 && (
-          <span className="warning">
-            {plural(offline, 'dispositivo sem conexão', 'dispositivos sem conexão')}
-          </span>
-        )}
-      </div>
+      <p>Aqui estão os dados gerais das últimas 24h</p>
+      <SummaryBadges projects={projects} online={online} offline={offline} />
       {alert && (
         <div className="home-alert" role="status">
           <HomeIcon icon={AlertTriangle} />

@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ChevronLeft, Cpu, Folder, LayoutDashboard, Settings } from 'lucide-react'
+import { ArrowLeft, ChartNoAxesCombined, Cpu, Folder, LayoutDashboard, Settings } from 'lucide-react'
 import { Button } from '@uaipy/ui'
 import { Link } from 'react-router-dom'
 
@@ -36,7 +36,7 @@ export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: Home
           variant="ghost"
           onClick={onCloseMenu}
         >
-          <HomeIcon icon={ChevronLeft} />
+          <ArrowLeft aria-hidden="true" size={20} />
         </Button>
       </div>
       <nav className="home-nav" aria-label="Páginas do dashboard">

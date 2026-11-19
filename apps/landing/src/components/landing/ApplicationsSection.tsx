@@ -1,7 +1,13 @@
+import { Droplet, Thermometer, Wind } from 'lucide-react'
+
 const applications = [
-  ['☔', 'Pluviômetro', 'Medição de chuva para acompanhar o comportamento do clima.'],
-  ['◌', 'Sensor de umidade', 'Leituras ambientais para apoiar projetos e decisões locais.'],
-  ['♨', 'Sensor de temperatura', 'Dados de temperatura tratados e prontos para visualização.'],
+  [Droplet, 'Pluviômetro', 'Medição de chuva para acompanhar o comportamento do clima.'],
+  [Wind, 'Sensor de umidade', 'Leituras ambientais para apoiar projetos e decisões locais.'],
+  [
+    Thermometer,
+    'Sensor de temperatura',
+    'Dados de temperatura tratados e prontos para visualização.',
+  ],
 ] as const
 
 export function ApplicationsSection() {
@@ -10,10 +16,10 @@ export function ApplicationsSection() {
       <div className="applications-card lp-container">
         <h2 id="applications-title">POSSÍVEIS APLICAÇÕES</h2>
         <div className="application-grid">
-          {applications.map(([icon, title, text]) => (
+          {applications.map(([Icon, title, text]) => (
             <article className="application-card" key={title}>
               <span className="application-icon" aria-hidden="true">
-                {icon}
+                <Icon size={30} strokeWidth={1.75} />
               </span>
               <h3>{title}</h3>
               <div />

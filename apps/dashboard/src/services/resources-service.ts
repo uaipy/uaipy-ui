@@ -11,6 +11,7 @@ export type UpdateProjectInput = Schemas['UpdateProjectRequest']
 export type CreateDeviceInput = Schemas['CreateDeviceRequest']
 export type UpdateDeviceInput = Schemas['UpdateDeviceRequest']
 export type CreateActorInput = Schemas['CreateActorRequest']
+export type UpdateUserInput = Schemas['UpdateUserRequest']
 
 const id = (value: string) => ({ path: { id: value } })
 
@@ -48,21 +49,32 @@ export const devicesService = {
   },
 }
 
+export const usersService = {
+  /** A API aceita só nome e e-mail (UpdateUserRequest). */
+  async update(userId: string, input: UpdateUserInput) {
+    return (await unwrap(api.PUT('/users/{id}', { params: id(userId), body: input }))).data.user
+  },
+}
+
+type Range = { start?: string; end?: string }
+
 export const readingsService = {
-  /** Séries de todos os sensores de um projeto: devices → sensores → leituras, em paralelo. */
-  async projectSeries(projectId: string, range?: { start?: string; end?: string }) {
+  /** Séries de cada sensor de um dispositivo (sensores → leituras, em paralelo). */
+  async deviceSeries(device: Device, range?: Range) {
+    const actors = await actorsService.list(device.id)
+    return Promise.all(
+      actors.map(async (actor) => ({
+        actor,
+        device,
+        readings: await actorsService.readings(actor.id, range),
+      })),
+    )
+  },
+  /** Séries de todos os sensores de um projeto. */
+  async projectSeries(projectId: string, range?: Range) {
     const devices = await devicesService.list(projectId)
     const perDevice = await Promise.all(
-      devices.map(async (device) => {
-        const actors = await actorsService.list(device.id)
-        return Promise.all(
-          actors.map(async (actor) => ({
-            actor,
-            device,
-            readings: await actorsService.readings(actor.id, range),
-          })),
-        )
-      }),
+      devices.map((device) => readingsService.deviceSeries(device, range)),
     )
     return { devices, series: perDevice.flat() }
   },

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { actorsService, devicesService, projectsService } from './resources-service'
-import { formatRelative } from '../lib/format'
+import { formatAgo, formatDate, formatRelative } from '../lib/format'
 
 function mockFetch(status: number, body: unknown) {
   const fetchMock = vi.fn<(request: Request) => Promise<Response>>(
@@ -63,7 +63,13 @@ describe('resources-service', () => {
 describe('formatRelative', () => {
   it('formata tempo relativo em pt-BR', () => {
     const now = Date.parse('2026-11-19T12:00:00Z')
-    expect(formatRelative('2026-11-19T11:55:00Z', now)).toBe('há 5 minutos')
+    expect(formatRelative('2026-11-19T11:55:00Z', now)).toBe('há 5 min')
+    expect(formatRelative('2026-11-18T14:00:00Z', now)).toBe('há 22h')
+    expect(formatAgo('2026-11-17T12:00:00Z', now)).toBe('Há 2 dias')
     expect(formatRelative('2026-11-19T11:59:50Z', now)).toBe('agora')
+  })
+
+  it('formata datas como no Figma', () => {
+    expect(formatDate('2026-06-01T12:00:00Z')).toBe('01 jun 2026')
   })
 })

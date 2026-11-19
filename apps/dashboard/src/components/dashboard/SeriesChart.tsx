@@ -16,30 +16,40 @@ echarts.use([
   SVGRenderer,
 ])
 
-const palette = ['#4bc5d8', '#fa6b69', '#5498ff', '#f5a623', '#0c9d61', '#9b6bff']
+const palette = ['#59c3cf', '#e2635e', '#4887f6', '#f5a623', '#0c9d61', '#9b6bff']
+const fontFamily = "'Inter Variable', Inter, sans-serif"
 
 /** Uma série por sensor no eixo de tempo; um eixo Y por unidade de medida. */
 function buildOption(series: SensorSeries[], showDeviceName: boolean): EChartsOption {
   const units = Array.from(new Set(series.map((item) => item.actor.unit_of_measurement)))
+  const times = series.flatMap((item) =>
+    item.readings.map((reading) => Date.parse(reading.timestamp)),
+  )
+  const spanHours = times.length ? (Math.max(...times) - Math.min(...times)) / 3_600_000 : 0
+  // Até 2 dias: "HH:mm"; acima: "dd/MM" (evita o rótulo solto do dia na virada).
+  const timeLabel = spanHours <= 48 ? '{HH}:{mm}' : '{dd}/{MM}'
   return {
     animation: false,
     aria: { enabled: true, decal: { show: true } },
     color: palette,
-    grid: { top: 24, right: units.length > 1 ? 56 : 24, bottom: 66, left: 48 },
+    textStyle: { fontFamily },
+    grid: { top: 28, right: units.length > 1 ? 56 : 24, bottom: 56, left: 48 },
     legend: {
       type: 'scroll',
       bottom: 0,
-      icon: 'roundRect',
-      itemWidth: 8,
-      itemHeight: 8,
-      textStyle: { color: '#4b4b4b', fontSize: 11 },
+      left: 40,
+      icon: 'rect',
+      itemWidth: 7,
+      itemHeight: 7,
+      itemGap: 20,
+      textStyle: { color: '#000', fontSize: 12, fontWeight: 300, fontFamily },
     },
     tooltip: { trigger: 'axis' },
     xAxis: {
       type: 'time',
       axisTick: { show: false },
       axisLine: { lineStyle: { color: '#e4e4e4' } },
-      axisLabel: { color: '#8e8e8e', fontSize: 10, hideOverlap: true },
+      axisLabel: { color: '#868c92', fontSize: 12, hideOverlap: true, formatter: timeLabel },
     },
     yAxis: units.map((unit, index) => ({
       type: 'value',
@@ -48,10 +58,14 @@ function buildOption(series: SensorSeries[], showDeviceName: boolean): EChartsOp
       position: index % 2 === 0 ? 'left' : 'right',
       offset: Math.floor(index / 2) * 48,
       nameTextStyle: { color: '#8e8e8e' },
-      axisLabel: { color: '#8e8e8e', fontSize: 10 },
-      splitLine: { show: index === 0, lineStyle: { color: '#eeeeee' } },
+      axisLabel: {
+        color: '#8e8e8e',
+        fontSize: 12,
+        formatter: unit === '%' ? '{value}%' : '{value}',
+      },
+      splitLine: { show: index === 0, lineStyle: { color: '#eeeeee', type: 'dashed' } },
     })),
-    series: series.map((item) => ({
+    series: series.map((item, index) => ({
       name: showDeviceName
         ? `${item.actor.name} (${item.actor.unit_of_measurement}) · ${item.device.name}`
         : `${item.actor.name} (${item.actor.unit_of_measurement})`,
@@ -61,6 +75,7 @@ function buildOption(series: SensorSeries[], showDeviceName: boolean): EChartsOp
       smooth: true,
       showSymbol: item.readings.length < 3,
       lineStyle: { width: 2 },
+      areaStyle: index === 0 ? { opacity: 0.22 } : undefined,
     })),
   }
 }

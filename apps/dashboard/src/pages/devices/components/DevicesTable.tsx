@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { Eye, Pencil, Trash2 } from 'lucide-react'
+import { Download, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 import { createColumnHelper } from '@tanstack/react-table'
 
 import { DashboardDataTable, dashboardTableFeatures } from '../../../components/dashboard/DashboardDataTable'
-import { deviceStatusView, deviceTypeLabel, formatRelative } from '../../../lib/format'
+import { deviceStatusView, formatAgo } from '../../../lib/format'
 import type { Device } from '../../../services/resources-service'
 
 const column = createColumnHelper<typeof dashboardTableFeatures, Device>()
@@ -16,13 +16,13 @@ interface DevicesTableProps {
   emptyMessage: string
   onView: (device: Device) => void
   onEdit: (device: Device) => void
+  onDownload: (device: Device) => void
   onDelete: (device: Device) => void
 }
 
-export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, onView, onEdit, onDelete }: DevicesTableProps) {
+export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, onView, onEdit, onDownload, onDelete }: DevicesTableProps) {
   const columns = useMemo(() => column.columns([
     column.accessor('name', { header: 'Nome do Dispositivo' }),
-    column.accessor('deviceType', { header: 'Tipo', cell: ({ getValue }) => deviceTypeLabel[getValue()] }),
     column.accessor('status', {
       header: 'Status',
       cell: ({ getValue }) => {
@@ -31,7 +31,7 @@ export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, o
       },
     }),
     column.accessor((device) => projectNames.get(device.projectId) ?? '—', { id: 'project', header: 'Projeto' }),
-    column.accessor('updatedAt', { header: 'Última Atualização', cell: ({ getValue }) => formatRelative(getValue()) }),
+    column.accessor('updatedAt', { header: 'Última Atualização', cell: ({ getValue }) => formatAgo(getValue()) }),
     column.display({
       id: 'actions',
       header: 'Ações',
@@ -39,10 +39,11 @@ export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, o
       cell: ({ row }) => <div className="dashboard-row-actions">
         <Button variant="ghost" size="small" aria-label={`Ver sensores de ${row.original.name}`} onClick={() => onView(row.original)}><Eye size={18} /></Button>
         <Button variant="ghost" size="small" aria-label={`Editar ${row.original.name}`} onClick={() => onEdit(row.original)}><Pencil size={18} /></Button>
+        <Button variant="ghost" size="small" aria-label={`Baixar dados de ${row.original.name}`} onClick={() => onDownload(row.original)}><Download size={18} /></Button>
         <Button variant="ghost" size="small" className="dashboard-delete-action" aria-label={`Excluir ${row.original.name}`} onClick={() => onDelete(row.original)}><Trash2 size={18} /></Button>
       </div>,
     }),
-  ]), [projectNames, onView, onEdit, onDelete])
+  ]), [projectNames, onView, onEdit, onDownload, onDelete])
   return (
     <section className="dashboard-panel dashboard-device-table" aria-labelledby="all-devices-heading">
       <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="all-devices-heading">Todos os dispositivos</Typography><p>Status e última atualização dos dispositivos cadastrados</p></div>
@@ -51,7 +52,7 @@ export function DevicesTable({ devices, projectNames, isLoading, emptyMessage, o
           className="dashboard-devices-data-table"
           columns={columns}
           data={devices}
-          caption="Dispositivos cadastrados, tipo, status, projeto, atualização e ações"
+          caption="Dispositivos cadastrados, status, projeto, atualização e ações"
           emptyMessage={emptyMessage}
         />
       )}

@@ -6,7 +6,7 @@
   min-height: 100vh;
   background: #fff;
   color: #1f1f1f;
-  font-family: Inter, Arial, sans-serif;
+  font-family: 'Inter Variable', Inter, Arial, sans-serif;
   letter-spacing: 1px;
 }
 .home-page * {
@@ -940,4 +940,29 @@
   width: 100%;
   height: 265px;
   margin-top: 22px;
+}
+
+/* Conformidade com o Figma: o Button do DS impõe tamanho de fonte próprio */
+.home-page .home-project-card .home-project-open,
+.home-page .home-project-card .home-project-open > span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8e8e8e;
+}
+.home-page .home-panel .home-view-all,
+.home-page .home-panel .home-view-all > span {
+  font-size: 12px;
+  font-weight: 600;
+}
+.home-page .home-metric-top .home-metric-more {
+  margin-left: auto;
+}
+.home-page .home-sidebar-toggle svg {
+  color: var(--navy);
+}
+.home-page .home-project-meta strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

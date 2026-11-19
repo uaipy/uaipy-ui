@@ -41,7 +41,6 @@ export function useProjectSeries(projectId: string | undefined, start?: string) 
     queryKey: ['series', projectId, start ?? 'all'],
     queryFn: () => readingsService.projectSeries(projectId!, { start }),
     enabled: !!projectId,
-    refetchInterval: 60_000,
   })
 }
 

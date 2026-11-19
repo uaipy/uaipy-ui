@@ -1,7 +1,7 @@
 import { ArrowRight, CalendarDays, Eye, FileText } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
-import { formatDate, formatRelative } from '../../../lib/format'
+import { formatAgo, formatDate } from '../../../lib/format'
 import type { Project } from '../../../services/resources-service'
 import { HomeIcon } from './HomeIcon'
 import { ProjectCard } from './ProjectCard'
@@ -23,7 +23,7 @@ export function ProjectsPanel({ projects, isLoading, filter, onFilterChange, onS
   return (
     <section id="projetos" className="home-panel home-projects" aria-labelledby="projects-heading">
       <div className="home-panel-heading">
-        <div><Typography as="h2" size="xl" id="projects-heading">Últimos projetos atualizados</Typography><p>Clique em um projeto para ver as leituras</p></div>
+        <div><Typography as="h2" size="xl" id="projects-heading">Últimos projetos acessados</Typography><p>Atividade mais recente dos seus projetos</p></div>
         <div className="home-project-tools">
           <ProjectFilter options={projects.map((project) => ({ value: project.id, label: project.name }))} value={filter} onChange={onFilterChange} />
           <Button type="button" className="home-view-all" variant="ghost" onClick={onViewAll}>Ver todos <HomeIcon icon={ArrowRight} /></Button>
@@ -35,7 +35,7 @@ export function ProjectsPanel({ projects, isLoading, filter, onFilterChange, onS
             <ProjectCard
               key={project.id}
               name={project.name}
-              activity={formatRelative(project.updatedAt)}
+              activity={formatAgo(project.updatedAt)}
               meta={[
                 { label: 'DESCRIÇÃO', icon: FileText, value: project.description },
                 { label: 'VISIBILIDADE', icon: Eye, value: visibilityLabel[project.visibility] },

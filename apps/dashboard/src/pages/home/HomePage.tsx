@@ -47,7 +47,7 @@ export function HomePage() {
             offlineDevices.length === 1
               ? '1 dispositivo sem conexão'
               : `${offlineDevices.length} dispositivos sem conexão`,
-          detail: `${firstOffline.name} · ${projectNames.get(firstOffline.projectId) ?? 'Sem projeto'} · atualizado ${formatRelative(firstOffline.updatedAt)}`,
+          detail: `${firstOffline.name} · ${projectNames.get(firstOffline.projectId) ?? 'Sem projeto'} · última atualização ${formatRelative(firstOffline.updatedAt)}`,
         }
       : null
 

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Activity, CalendarDays, ChevronDown, Cpu, Download, Folder } from 'lucide-react'
+import { Activity, CalendarDays, ChevronDown, Cpu, Folder } from 'lucide-react'
 import { Button, Typography, notify } from '@uaipy/ui'
 
 import { DashboardLayout } from '../../components/dashboard/DashboardLayout'
 import { DashboardMetrics, type DashboardMetric } from '../../components/dashboard/DashboardMetrics'
 import { QueryError } from '../../components/dashboard/QueryError'
 import { useProjectSeries, useProjects } from '../../hooks/use-resources'
-import { periodStart, readingStats, sortReadings, toCsv } from '../../lib/readings'
+import { periodStart, sortReadings, toCsv } from '../../lib/readings'
 import { ReportSummary } from './components/ReportSummary'
 import { SensorReadingsTable } from './components/SensorReadingsTable'
 
@@ -35,12 +35,12 @@ export function ReportsPage() {
   const withData = useMemo(() => series.filter((item) => item.readings.length > 0), [series])
   const readingsCount = series.reduce((sum, item) => sum + item.readings.length, 0)
   const online = devices.filter((device) => device.status === 'online').length
-  const alerts = series.filter((item) => readingStats(item.readings, item.actor)?.alert).length
+  const offline = devices.length - online
 
   const metrics: DashboardMetric[] = [
     { label: 'Leituras no período', value: readingsCount.toLocaleString('pt-BR'), icon: Activity, tone: 'green', status: `${period} dias`, statusTone: 'info' },
-    { label: 'Dispositivos ativos', value: `${online}/${devices.length}`, icon: Cpu, tone: 'blue', status: online === devices.length ? 'Estável' : 'Verificar', statusTone: online === devices.length ? 'success' : 'danger' },
-    { label: 'Sensores em alerta', value: String(alerts), icon: Cpu, tone: 'red', status: alerts ? 'Fora da faixa' : 'Normal', statusTone: alerts ? 'danger' : 'success', detail: 'Última leitura' },
+    { label: 'Dispositivos ativos', value: String(online), icon: Cpu, tone: 'blue', status: offline ? `de ${devices.length}` : 'Estável', statusTone: 'success' },
+    { label: 'Alertas de conexão', value: String(offline), icon: Cpu, tone: 'red', status: offline ? 'Verificar' : 'Normal', statusTone: offline ? 'danger' : 'success', detail: 'Offline ou com erro' },
   ]
 
   const exportReport = () => {
@@ -64,7 +64,7 @@ export function ReportsPage() {
       activePage="reports"
       title="Relatórios"
       description="Analise leituras e disponibilidade dos dispositivos"
-      action={<Button type="button" className="dashboard-header-action" disabled={withData.length === 0} onClick={exportReport}><Download aria-hidden="true" size={15} />Exportar relatório</Button>}
+      action={<Button type="button" className="dashboard-header-action" disabled={withData.length === 0} onClick={exportReport}>Exportar relatório</Button>}
       controls={(
         <div className="dashboard-filter-row">
           <label className="dashboard-field">Projeto

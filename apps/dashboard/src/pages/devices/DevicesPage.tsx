@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDown, Cpu, Plus, Search } from 'lucide-react'
+import { ChevronDown, Cpu, Plus, Search } from 'lucide-react'
 import { Button, notify } from '@uaipy/ui'
 
 import { DashboardLayout } from '../../components/dashboard/DashboardLayout'
@@ -9,7 +9,8 @@ import { ConfirmDialog, DashboardDialog } from '../../components/dashboard/Dashb
 import { QueryError, errorMessage } from '../../components/dashboard/QueryError'
 import { useDeviceMutations, useDevices, useProjects } from '../../hooks/use-resources'
 import { deviceStatusView, deviceTypeLabel } from '../../lib/format'
-import type { CreateDeviceInput, Device, Project } from '../../services/resources-service'
+import { periodStart, sortReadings, toCsv } from '../../lib/readings'
+import { readingsService, type CreateDeviceInput, type Device, type Project } from '../../services/resources-service'
 import { DevicesTable } from './components/DevicesTable'
 import { DeviceDetailsDialog } from './components/DeviceDetailsDialog'
 
@@ -54,6 +55,32 @@ export function DevicesPage() {
     }
   }
 
+  /** CSV com as leituras dos últimos 30 dias de todos os sensores do dispositivo. */
+  const download = async (device: Device) => {
+    try {
+      const series = await readingsService.deviceSeries(device, { start: periodStart(30) })
+      const rows: (string | number)[][] = [['Sensor', 'Unidade', 'Data/hora', 'Valor']]
+      for (const item of series) {
+        for (const reading of sortReadings(item.readings)) {
+          rows.push([item.actor.name, item.actor.unit_of_measurement, reading.timestamp, reading.value])
+        }
+      }
+      if (rows.length === 1) {
+        notify({ variant: 'info', title: 'Sem leituras', description: `${device.name} não enviou dados nos últimos 30 dias.` })
+        return
+      }
+      const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${device.serialNumber}-30d.csv`
+      link.click()
+      URL.revokeObjectURL(url)
+      notify({ variant: 'success', title: 'Dados baixados', description: `${rows.length - 1} leituras de ${device.name}.` })
+    } catch (error) {
+      notify({ variant: 'danger', title: 'Não foi possível baixar', description: errorMessage(error, 'Tente novamente.') })
+    }
+  }
+
   const remove = async () => {
     if (!deleting) return
     try {
@@ -69,15 +96,15 @@ export function DevicesPage() {
     <DashboardLayout
       activePage="devices"
       title="Dispositivos"
-      description="Acompanhe status, projeto e sensores dos dispositivos"
-      action={<Button type="button" className="dashboard-header-action" disabled={projectList.length === 0} onClick={() => setEditing('new')}><Plus aria-hidden="true" size={16} />Criar dispositivo</Button>}
+      description="Acompanhe status, projeto e atualizações dos dispositivos"
+      action={<Button type="button" className="dashboard-header-action" leftIcon={<Plus aria-hidden="true" size={16} />} disabled={projectList.length === 0} onClick={() => setEditing('new')}>Criar dispositivo</Button>}
       controls={(
         <div className="dashboard-filter-row">
           <label className="dashboard-field">Buscar dispositivo
             <span className="dashboard-input-wrap"><Search aria-hidden="true" size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, projeto, nº de série..." /></span>
           </label>
           <label className="dashboard-field">Projeto
-            <span className="dashboard-input-wrap"><select value={projectId} onChange={(event) => setParams(event.target.value ? { projectId: event.target.value } : {})}><option value="">Todos os projetos</option>{projectList.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select><ArrowDown aria-hidden="true" size={16} /></span>
+            <span className="dashboard-input-wrap"><select value={projectId} onChange={(event) => setParams(event.target.value ? { projectId: event.target.value } : {})}><option value="">Todos os projetos</option>{projectList.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select><ChevronDown aria-hidden="true" size={16} /></span>
           </label>
         </div>
       )}
@@ -91,6 +118,7 @@ export function DevicesPage() {
           emptyMessage={list.length === 0 ? 'Nenhum dispositivo cadastrado ainda.' : 'Nenhum dispositivo corresponde à busca.'}
           onView={setViewing}
           onEdit={setEditing}
+          onDownload={download}
           onDelete={setDeleting}
         />
       )}
