@@ -7,7 +7,7 @@ export function EventsSection() {
       </header>
       <div className="event-card">
         <div>
-          <h3>Robótica 2024</h3>
+          <h3>Robótica 2026</h3>
           <p>Apresentação do ecossistema UAI.py para a comunidade técnica.</p>
         </div>
       </div>

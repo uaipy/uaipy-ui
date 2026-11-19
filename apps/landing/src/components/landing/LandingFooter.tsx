@@ -14,7 +14,7 @@ export function LandingFooter({ apiStatus }: { apiStatus: string }) {
         <img className="partner-mark" src={lpAssets.partnerMark} alt="Marca parceira" />
       </div>
       <hr />
-      <p>Copyright ©2024 UAI.py. Todos os direitos reservados.</p>
+      <p>Copyright ©2026 UAI.py. Todos os direitos reservados.</p>
       <span className="footer-api" aria-live="polite">
         API: {apiStatus}
       </span>
