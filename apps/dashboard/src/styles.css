@@ -89,10 +89,10 @@ select {
   margin: 8px 0 4px;
 }
 
-/* Gráficos de séries: um painel por unidade de medida */
+/* Gráficos de séries: altura fixa, uma unidade de medida por aba */
 .series-chart {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
@@ -100,29 +100,48 @@ select {
 .series-chart.dashboard-report-chart {
   height: auto;
 }
-.series-chart-panel {
-  min-width: 0;
-}
-.series-chart-panel + .series-chart-panel {
-  padding-top: 12px;
-  border-top: 1px solid #f0f0f0;
-}
-.series-chart-title {
+.series-chart-tabs {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0 12px;
-  color: #07124b;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 12px 2px;
+  scrollbar-width: thin;
 }
-.series-chart-title span {
-  padding: 1px 8px;
-  color: #3a70e2;
-  background: #e4f2ff;
+.series-chart-tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e1e1e1;
   border-radius: 999px;
+  background: #fff;
+  color: #4b4b4b;
+  font: 600 12px/1 'Inter Variable', Inter, sans-serif;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.series-chart-tabs button span {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f5f5f5;
+  color: #8e8e8e;
   font-size: 11px;
-  font-weight: 700;
+}
+.series-chart-tabs button[aria-selected='true'] {
+  border-color: #bdddff;
+  background: #e4f2ff;
+  color: #07124b;
+}
+.series-chart-tabs button[aria-selected='true'] span {
+  background: #fff;
+  color: #3a70e2;
+}
+.series-chart-tabs button:focus-visible {
+  outline: 2px solid #3a70e2;
+  outline-offset: 1px;
 }
 .series-chart-canvas {
   width: 100%;

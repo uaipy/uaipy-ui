@@ -130,6 +130,7 @@ export function ReadingsPanel({ projects, projectId, onProjectChange }: Readings
           <SeriesChart
             series={series}
             variant={variant}
+            height={300}
             className="home-chart"
             label={`Gráfico das leituras das últimas 24h de ${projectName}`}
           />

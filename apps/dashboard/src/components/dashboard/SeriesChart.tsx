@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
 import {
@@ -105,7 +105,9 @@ function buildOption(group: UnitGroup, variant: ChartVariant): EChartsOption {
     },
     legend: legend
       ? {
+          type: 'scroll',
           top: 4,
+          left: 12,
           right: 12,
           icon: 'roundRect',
           itemWidth: 10,
@@ -281,33 +283,57 @@ interface SeriesChartProps {
   className: string
   label: string
   variant?: ChartVariant
+  /** Altura fixa do gráfico (não cresce com o número de sensores). */
+  height?: number
 }
 
-export function SeriesChart({ series, className, label, variant = 'line' }: SeriesChartProps) {
+/** Rótulo da aba: nome do sensor, ou quantos sensores compartilham a unidade. */
+function tabLabel(group: UnitGroup) {
+  const names = group.items.map((item) => item.series.actor.name)
+  return names.length <= 2 ? names.join(' e ') : `${names.length} sensores`
+}
+
+export function SeriesChart({
+  series,
+  className,
+  label,
+  variant = 'line',
+  height = 320,
+}: SeriesChartProps) {
   const groups = useMemo(() => {
     const showDeviceName = new Set(series.map((item) => item.device.id)).size > 1
     return groupByUnit(series, showDeviceName)
   }, [series])
-  const single = groups.length === 1
+  const [activeUnit, setActiveUnit] = useState('')
+  // Uma unidade por vez em altura fixa; se a aba escolhida sumir, volta para a primeira.
+  const active = groups.find((group) => group.unit === activeUnit) ?? groups[0]
+  if (!active) return null
 
   return (
     <div className={`series-chart ${className}`} role="group" aria-label={label}>
-      {groups.map((group) => (
-        <section key={group.unit} className="series-chart-panel">
-          {!single && (
-            <header className="series-chart-title">
-              <strong>{group.items.map((item) => item.series.actor.name).join(', ')}</strong>
+      {groups.length > 1 && (
+        <div className="series-chart-tabs" role="tablist" aria-label="Unidade de medida">
+          {groups.map((group) => (
+            <button
+              key={group.unit}
+              type="button"
+              role="tab"
+              aria-selected={group === active}
+              onClick={() => setActiveUnit(group.unit)}
+            >
+              {tabLabel(group)}
               <span>{group.unit}</span>
-            </header>
-          )}
-          <UnitChart
-            group={group}
-            variant={variant}
-            height={single ? 320 : 260}
-            label={`${label} — ${group.items.map((item) => item.name).join(', ')} (${group.unit})`}
-          />
-        </section>
-      ))}
+            </button>
+          ))}
+        </div>
+      )}
+      <UnitChart
+        key={active.unit}
+        group={active}
+        variant={variant}
+        height={height}
+        label={`${label} — ${active.items.map((item) => item.name).join(', ')} (${active.unit})`}
+      />
     </div>
   )
 }
