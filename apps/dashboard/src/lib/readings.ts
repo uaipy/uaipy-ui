@@ -67,3 +67,33 @@ export function toCsv(rows: (string | number)[][]) {
   }
   return rows.map((row) => row.map(escape).join(',')).join('\n')
 }
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+/** Intervalo de agregação para barras, de acordo com o período coberto. */
+export function bucketSizeFor(spanMs: number) {
+  if (spanMs <= 6 * HOUR) return 15 * MINUTE
+  if (spanMs <= 48 * HOUR) return HOUR
+  if (spanMs <= 14 * 24 * HOUR) return 6 * HOUR
+  return 24 * HOUR
+}
+
+/** Média das leituras por intervalo (barras legíveis mesmo com muitas leituras). */
+export function bucketReadings(readings: ActorData[], bucketMs: number) {
+  const buckets = new Map<number, { sum: number; count: number }>()
+  for (const reading of readings) {
+    const start = Math.floor(Date.parse(reading.timestamp) / bucketMs) * bucketMs
+    const bucket = buckets.get(start) ?? { sum: 0, count: 0 }
+    bucket.sum += reading.value
+    bucket.count += 1
+    buckets.set(start, bucket)
+  }
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([start, { sum, count }]) => ({
+      start,
+      value: Math.round((sum / count) * 100) / 100,
+      count,
+    }))
+}

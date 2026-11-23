@@ -288,7 +288,7 @@
 .dashboard-report-panel { min-height: 430px; margin-top: 38px; padding: 24px; }
 .dashboard-report-panel .dashboard-panel-heading { margin-bottom: 28px; }
 .dashboard-report-panel .dashboard-panel-heading p { margin-top: 0; color: #8e8e8e; }
-.dashboard-report-layout { display: grid; grid-template-columns: minmax(0, 706fr) minmax(250px, 320fr); gap: 34px; align-items: center; }
+.dashboard-report-layout { display: grid; grid-template-columns: minmax(0, 706fr) minmax(250px, 320fr); gap: 34px; align-items: start; }
 .dashboard-report-chart { width: 100%; height: 265px; min-width: 0; }
 .dashboard-report-summary { position: relative; top: 6px; min-height: 300px; padding: 18px; border-radius: 8px; background: #fafafa; }
 .dashboard-report-summary h3 { margin: 0 0 16px; color: #07124b; font-size: 16px; line-height: 24px; letter-spacing: 1px; }

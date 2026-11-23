@@ -1,4 +1,6 @@
+import { LogIn } from 'lucide-react'
 import { lpAssets } from '../../assets/lp'
+import { dashboardUrl } from '../../lib/dashboard-url'
 
 export function LandingHeader() {
   return (
@@ -13,6 +15,9 @@ export function LandingHeader() {
           Repositório
         </a>
         <a href="#contato">Fale conosco</a>
+        <a className="lp-header-login" href={dashboardUrl.login}>
+          <LogIn aria-hidden="true" size={18} /> Entrar
+        </a>
       </nav>
     </header>
   )

@@ -88,3 +88,42 @@ select {
   justify-content: flex-end;
   margin: 8px 0 4px;
 }
+
+/* Gráficos de séries: um painel por unidade de medida */
+.series-chart {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.series-chart.home-chart,
+.series-chart.dashboard-report-chart {
+  height: auto;
+}
+.series-chart-panel {
+  min-width: 0;
+}
+.series-chart-panel + .series-chart-panel {
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+.series-chart-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 12px;
+  color: #07124b;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+.series-chart-title span {
+  padding: 1px 8px;
+  color: #3a70e2;
+  background: #e4f2ff;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.series-chart-canvas {
+  width: 100%;
+}

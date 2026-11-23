@@ -1,6 +1,7 @@
 import { useApiStatus } from '../hooks/use-api-status'
 import { ApplicationsSection } from '../components/landing/ApplicationsSection'
 import { ContactSection } from '../components/landing/ContactSection'
+import { DashboardCtaSection } from '../components/landing/DashboardCtaSection'
 import { DemoSection } from '../components/landing/DemoSection'
 import { EventsSection } from '../components/landing/EventsSection'
 import { LandingFooter } from '../components/landing/LandingFooter'
@@ -31,6 +32,7 @@ export function LandingPage() {
         <StorySection />
         <ApplicationsSection />
         <DemoSection />
+        <DashboardCtaSection />
         <PossibilitiesSection />
         <RepositoryBanner />
         <EventsSection />

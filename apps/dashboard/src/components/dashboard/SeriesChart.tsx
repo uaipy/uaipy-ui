@@ -1,26 +1,44 @@
 import { useCallback, useMemo } from 'react'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
-import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import {
+  AriaComponent,
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  MarkLineComponent,
+  TooltipComponent,
+} from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import type { EChartsOption } from 'echarts'
 
-import { formatValue, sortReadings, type SensorSeries } from '../../lib/readings'
+import {
+  bucketReadings,
+  bucketSizeFor,
+  formatValue,
+  sortReadings,
+  type SensorSeries,
+} from '../../lib/readings'
 
 echarts.use([
   BarChart,
   LineChart,
   AriaComponent,
+  DataZoomComponent,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TooltipComponent,
   SVGRenderer,
 ])
 
 export type ChartVariant = 'line' | 'bar'
 
-const palette = ['#59c3cf', '#e2635e', '#4887f6', '#f5a623', '#0c9d61', '#9b6bff']
+const palette = ['#4887f6', '#59c3cf', '#e2635e', '#f5a623', '#0c9d61', '#9b6bff']
 const fontFamily = "'Inter Variable', Inter, sans-serif"
+/** Acima disso o gráfico ganha zoom (roda do mouse/arrastar) e barra de navegação. */
+const ZOOM_THRESHOLD = 40
+
 const tooltipDate = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
   month: 'short',
@@ -30,130 +48,209 @@ const tooltipDate = new Intl.DateTimeFormat('pt-BR', {
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
+function withAlpha(hex: string, alpha: number) {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
+}
+
+interface UnitGroup {
+  unit: string
+  items: { series: SensorSeries; color: string; name: string }[]
+}
+
+/** Agrupa os sensores por unidade: um gráfico por unidade, cada um com seu eixo. */
+function groupByUnit(series: SensorSeries[], showDeviceName: boolean): UnitGroup[] {
+  const groups = new Map<string, UnitGroup>()
+  series.forEach((item, index) => {
+    const unit = item.actor.unit_of_measurement
+    const group = groups.get(unit) ?? { unit, items: [] }
+    group.items.push({
+      series: item,
+      color: palette[index % palette.length],
+      name: showDeviceName ? `${item.actor.name} · ${item.device.name}` : item.actor.name,
+    })
+    groups.set(unit, group)
+  })
+  return Array.from(groups.values())
+}
+
 interface TooltipItem {
   marker: string
   seriesIndex: number
-  value: [string, number]
+  value: [number | string, number]
 }
 
-/** Uma série por sensor no eixo de tempo; um eixo Y por unidade de medida. */
-function buildOption(
-  series: SensorSeries[],
-  variant: ChartVariant,
-  showDeviceName: boolean,
-): EChartsOption {
-  const units = Array.from(new Set(series.map((item) => item.actor.unit_of_measurement)))
-  const times = series.flatMap((item) =>
-    item.readings.map((reading) => Date.parse(reading.timestamp)),
+function buildOption(group: UnitGroup, variant: ChartVariant): EChartsOption {
+  const { unit, items } = group
+  const times = items.flatMap(({ series }) =>
+    series.readings.map((reading) => Date.parse(reading.timestamp)),
   )
-  const spanHours = times.length ? (Math.max(...times) - Math.min(...times)) / 3_600_000 : 0
-  // Até 2 dias: "HH:mm"; acima: "dd/MM" (evita o rótulo solto do dia na virada).
-  const timeLabel = spanHours <= 48 ? '{HH}:{mm}' : '{dd}/{MM}'
-  const names = series.map((item) =>
-    showDeviceName
-      ? `${item.actor.name} (${item.actor.unit_of_measurement}) · ${item.device.name}`
-      : `${item.actor.name} (${item.actor.unit_of_measurement})`,
-  )
+  const spanMs = times.length ? Math.max(...times) - Math.min(...times) : 0
+  const bucketMs = bucketSizeFor(spanMs)
+  const timeLabel = spanMs <= 48 * 3_600_000 ? '{HH}:{mm}' : '{dd}/{MM}'
+  const pointCount = Math.max(...items.map(({ series }) => series.readings.length))
+  const zoom = variant === 'line' && pointCount > ZOOM_THRESHOLD
+  const legend = items.length > 1
 
   return {
     animation: false,
     aria: { enabled: true },
-    color: palette,
     textStyle: { fontFamily },
-    grid: { top: 28, right: units.length > 1 ? 56 : 24, bottom: 56, left: 48 },
-    legend: {
-      type: 'scroll',
-      bottom: 0,
-      left: 40,
-      icon: 'rect',
-      itemWidth: 7,
-      itemHeight: 7,
-      itemGap: 20,
-      textStyle: { color: '#000', fontSize: 12, fontWeight: 300, fontFamily },
+    grid: {
+      top: legend ? 40 : 16,
+      right: 20,
+      bottom: zoom ? 52 : 28,
+      left: 12,
+      containLabel: true,
     },
+    legend: legend
+      ? {
+          top: 4,
+          right: 12,
+          icon: 'roundRect',
+          itemWidth: 10,
+          itemHeight: 10,
+          itemGap: 16,
+          textStyle: { color: '#4b4b4b', fontSize: 12, fontFamily },
+        }
+      : undefined,
     tooltip: {
       trigger: 'axis',
       confine: true,
-      axisPointer: { type: variant === 'bar' ? 'shadow' : 'line' },
+      axisPointer:
+        variant === 'bar' ? { type: 'shadow' } : { type: 'line', lineStyle: { color: '#bdddff' } },
       backgroundColor: '#fff',
       borderColor: '#eee',
       padding: [10, 12],
       textStyle: { color: '#1f1f1f', fontSize: 12, fontFamily },
       extraCssText: 'box-shadow: 0 4px 10px rgb(0 0 0 / 8%); border-radius: 8px;',
       formatter: (params) => {
-        const items = (Array.isArray(params) ? params : [params]) as unknown as TooltipItem[]
-        if (!items.length) return ''
-        const header = tooltipDate.format(new Date(items[0].value[0]))
-        const rows = items
-          .map((item) => {
-            const unit = series[item.seriesIndex].actor.unit_of_measurement
-            return `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span>${item.marker}${escapeHtml(names[item.seriesIndex])}</span><strong>${escapeHtml(formatValue(item.value[1], unit))}</strong></div>`
-          })
+        const list = (Array.isArray(params) ? params : [params]) as unknown as TooltipItem[]
+        if (!list.length) return ''
+        const header =
+          variant === 'bar'
+            ? `Média de ${tooltipDate.format(new Date(list[0].value[0]))}`
+            : tooltipDate.format(new Date(list[0].value[0]))
+        const rows = list
+          .map(
+            (entry) =>
+              `<div style="display:flex;align-items:center;gap:12px;justify-content:space-between"><span>${entry.marker}${escapeHtml(items[entry.seriesIndex].name)}</span><strong>${escapeHtml(formatValue(entry.value[1], unit))}</strong></div>`,
+          )
           .join('')
         return `<div style="margin-bottom:6px;color:#8e8e8e">${header}</div>${rows}`
       },
     },
+    dataZoom: zoom
+      ? [
+          { type: 'inside', throttle: 50 },
+          {
+            type: 'slider',
+            height: 18,
+            bottom: 8,
+            borderColor: '#eee',
+            fillerColor: 'rgba(72, 135, 246, 0.12)',
+            handleStyle: { color: '#fff', borderColor: '#4887f6' },
+            moveHandleSize: 0,
+            textStyle: { color: '#8e8e8e', fontSize: 10 },
+            labelFormatter: (value: number) => tooltipDate.format(new Date(value)),
+          },
+        ]
+      : undefined,
     xAxis: {
       type: 'time',
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#e4e4e4' } },
+      axisLine: { lineStyle: { color: '#e1e1e1' } },
       axisLabel: { color: '#868c92', fontSize: 12, hideOverlap: true, formatter: timeLabel },
+      splitLine: { show: false },
     },
-    yAxis: units.map((unit, index) => ({
+    yAxis: {
       type: 'value',
-      name: unit,
       scale: variant === 'line',
-      position: index % 2 === 0 ? 'left' : 'right',
-      offset: Math.floor(index / 2) * 48,
-      nameTextStyle: { color: '#8e8e8e' },
+      splitNumber: 4,
       axisLabel: {
         color: '#8e8e8e',
         fontSize: 12,
-        formatter: unit === '%' ? '{value}%' : '{value}',
+        formatter: (value: number) => formatValue(value, unit),
       },
-      splitLine: { show: index === 0, lineStyle: { color: '#eeeeee', type: 'dashed' } },
-    })),
-    series: series.map((item, index) => {
-      const base = {
-        name: names[index],
-        yAxisIndex: units.indexOf(item.actor.unit_of_measurement),
-        data: sortReadings(item.readings).map((reading) => [reading.timestamp, reading.value]),
-        emphasis: { focus: 'series' as const },
+      splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
+    },
+    series: items.map(({ series, color, name }) => {
+      const alert = series.actor.alert
+      const thresholds = [
+        alert?.min_value !== undefined ? { yAxis: alert.min_value, name: 'mín' } : null,
+        alert?.max_value !== undefined ? { yAxis: alert.max_value, name: 'máx' } : null,
+      ].filter((line): line is { yAxis: number; name: string } => line !== null)
+      // Faixa de alerta configurada no sensor, só quando há um sensor no gráfico (evita poluir).
+      const markLine =
+        thresholds.length && items.length === 1
+          ? {
+              silent: true,
+              symbol: 'none',
+              lineStyle: { color: '#ec2d30', type: 'dashed' as const, width: 1 },
+              label: {
+                position: 'insideEndTop' as const,
+                color: '#ec2d30',
+                fontSize: 11,
+                formatter: (param: { name?: string; value?: unknown }) =>
+                  `Alerta ${param.name} ${formatValue(Number(param.value), unit)}`,
+              },
+              data: thresholds,
+            }
+          : undefined
+
+      if (variant === 'bar') {
+        return {
+          name,
+          type: 'bar' as const,
+          color,
+          barMaxWidth: 22,
+          barGap: '15%',
+          itemStyle: { borderRadius: [4, 4, 0, 0] },
+          emphasis: { focus: 'series' as const },
+          data: bucketReadings(series.readings, bucketMs).map((bucket) => [
+            bucket.start + bucketMs / 2,
+            bucket.value,
+          ]),
+          markLine,
+        }
       }
-      return variant === 'bar'
-        ? {
-            ...base,
-            type: 'bar' as const,
-            barMaxWidth: 14,
-            itemStyle: { borderRadius: [3, 3, 0, 0] },
-          }
-        : {
-            ...base,
-            type: 'line' as const,
-            smooth: true,
-            showSymbol: item.readings.length < 3,
-            symbolSize: 6,
-            lineStyle: { width: 2 },
-            areaStyle: index === 0 ? { opacity: 0.22 } : undefined,
-          }
+      return {
+        name,
+        type: 'line' as const,
+        color,
+        smooth: 0.25,
+        sampling: 'lttb' as const,
+        showSymbol: series.readings.length < 3,
+        symbol: 'circle',
+        symbolSize: 7,
+        lineStyle: { width: 2.5 },
+        emphasis: { focus: 'series' as const, lineStyle: { width: 3 } },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: withAlpha(color, items.length > 1 ? 0.14 : 0.28) },
+            { offset: 1, color: withAlpha(color, 0) },
+          ]),
+        },
+        data: sortReadings(series.readings).map((reading) => [reading.timestamp, reading.value]),
+        markLine,
+      }
     }),
   }
 }
 
-interface SeriesChartProps {
-  series: SensorSeries[]
-  className: string
+function UnitChart({
+  group,
+  variant,
+  height,
+  label,
+}: {
+  group: UnitGroup
+  variant: ChartVariant
+  height: number
   label: string
-  variant?: ChartVariant
-}
-
-export function SeriesChart({ series, className, label, variant = 'line' }: SeriesChartProps) {
-  const option = useMemo(() => {
-    const showDeviceName = new Set(series.map((item) => item.device.id)).size > 1
-    return buildOption(series, variant, showDeviceName)
-  }, [series, variant])
-
-  // Callback ref com cleanup (React 19): recria o gráfico quando séries ou tipo mudam.
+}) {
+  const option = useMemo(() => buildOption(group, variant), [group, variant])
+  // Callback ref com cleanup (React 19): recria o gráfico quando dados ou tipo mudam.
   const attachChart = useCallback(
     (element: HTMLDivElement | null) => {
       if (!element) return
@@ -168,6 +265,49 @@ export function SeriesChart({ series, className, label, variant = 'line' }: Seri
     },
     [option],
   )
+  return (
+    <div
+      className="series-chart-canvas"
+      style={{ height }}
+      ref={attachChart}
+      role="img"
+      aria-label={label}
+    />
+  )
+}
 
-  return <div className={className} ref={attachChart} role="img" aria-label={label} />
+interface SeriesChartProps {
+  series: SensorSeries[]
+  className: string
+  label: string
+  variant?: ChartVariant
+}
+
+export function SeriesChart({ series, className, label, variant = 'line' }: SeriesChartProps) {
+  const groups = useMemo(() => {
+    const showDeviceName = new Set(series.map((item) => item.device.id)).size > 1
+    return groupByUnit(series, showDeviceName)
+  }, [series])
+  const single = groups.length === 1
+
+  return (
+    <div className={`series-chart ${className}`} role="group" aria-label={label}>
+      {groups.map((group) => (
+        <section key={group.unit} className="series-chart-panel">
+          {!single && (
+            <header className="series-chart-title">
+              <strong>{group.items.map((item) => item.series.actor.name).join(', ')}</strong>
+              <span>{group.unit}</span>
+            </header>
+          )}
+          <UnitChart
+            group={group}
+            variant={variant}
+            height={single ? 320 : 260}
+            label={`${label} — ${group.items.map((item) => item.name).join(', ')} (${group.unit})`}
+          />
+        </section>
+      ))}
+    </div>
+  )
 }

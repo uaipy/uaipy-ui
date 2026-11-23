@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { periodStart, readingStats, toCsv } from './readings'
+import { bucketReadings, bucketSizeFor, periodStart, readingStats, toCsv } from './readings'
 import { readingsService } from '../services/resources-service'
 
 const at = (minute: number, value: number) => ({
@@ -35,6 +35,19 @@ describe('readings', () => {
   it('mantém o início do período estável dentro da mesma hora', () => {
     const base = Date.UTC(2026, 10, 19, 12, 5)
     expect(periodStart(7, base)).toBe(periodStart(7, base + 40 * 60_000))
+  })
+
+  it('agrega leituras por intervalo com a média', () => {
+    const hour = 3_600_000
+    expect(bucketSizeFor(3 * hour)).toBe(15 * 60_000)
+    expect(bucketSizeFor(30 * hour)).toBe(hour)
+    expect(bucketSizeFor(10 * 24 * hour)).toBe(6 * hour)
+    expect(bucketSizeFor(60 * 24 * hour)).toBe(24 * hour)
+    const buckets = bucketReadings([at(0, 10), at(30, 20), at(70, 40)], hour)
+    expect(buckets.map((bucket) => [bucket.value, bucket.count])).toEqual([
+      [15, 2],
+      [40, 1],
+    ])
   })
 
   it('escapa células do CSV', () => {
