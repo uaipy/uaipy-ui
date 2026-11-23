@@ -83,38 +83,60 @@ export function selectableDevices(projects: PublicProject[]) {
   )
 }
 
-/** Série de exemplo para quando não há projeto público com leituras. */
+/** Séries de exemplo para quando não há projeto público com leituras. */
 export function sampleProjects(now = Date.now()): PublicProject[] {
-  const series = (base: number, amplitude: number) =>
-    Array.from({ length: 12 }, (_, index) => ({
-      id: `sample-${base}-${index}`,
-      value: Math.round((base + Math.sin(index / 1.6) * amplitude + index * 0.15) * 10) / 10,
-      timestamp: new Date(now - (11 - index) * 30 * 60_000).toISOString(),
+  const series = (key: string, base: number, amplitude: number, phase = 0) =>
+    Array.from({ length: 24 }, (_, index) => ({
+      id: `sample-${key}-${index}`,
+      value:
+        Math.round(
+          (base + Math.sin(index / 3 + phase) * amplitude + index * amplitude * 0.02) * 10,
+        ) / 10,
+      timestamp: new Date(now - (23 - index) * 30 * 60_000).toISOString(),
     }))
+  const actor = (
+    key: string,
+    name: string,
+    unit: string,
+    base: number,
+    amplitude: number,
+    phase = 0,
+  ) => ({
+    actorId: `sample-${key}`,
+    actorName: name,
+    unitOfMeasurement: unit,
+    data: series(key, base, amplitude, phase),
+  })
   return [
     {
       projectId: 'sample',
       projectName: 'Projeto Demonstração',
       devices: [
         {
-          deviceId: 'sample-device',
-          deviceName: 'Estação de exemplo',
+          deviceId: 'sample-station',
+          deviceName: 'Estação meteorológica',
           serialNumber: 'EXEMPLO-0001',
           deviceType: 'sensor',
           status: 'online',
           actors: [
-            {
-              actorId: 'sample-temp',
-              actorName: 'Temperatura',
-              unitOfMeasurement: '°C',
-              data: series(21, 3),
-            },
-            {
-              actorId: 'sample-hum',
-              actorName: 'Umidade do ar',
-              unitOfMeasurement: '%',
-              data: series(64, 6),
-            },
+            actor('temp-air', 'Temperatura do ar', '°C', 23, 4),
+            actor('temp-soil', 'Temperatura do solo', '°C', 19, 2, 1),
+            actor('hum-air', 'Umidade do ar', '%', 62, 10, 2),
+            actor('hum-soil', 'Umidade do solo', '%', 41, 5, 0.5),
+            actor('pressure', 'Pressão atmosférica', 'hPa', 1013, 3, 1.5),
+            actor('light', 'Luminosidade', 'lux', 420, 260, -1.2),
+          ],
+        },
+        {
+          deviceId: 'sample-greenhouse',
+          deviceName: 'Estufa experimental',
+          serialNumber: 'EXEMPLO-0002',
+          deviceType: 'gateway',
+          status: 'online',
+          actors: [
+            actor('gh-temp', 'Temperatura', '°C', 27, 3, 0.8),
+            actor('gh-hum', 'Umidade', '%', 74, 6, 1.4),
+            actor('gh-co2', 'CO₂', 'ppm', 640, 90, 0.3),
           ],
         },
       ],

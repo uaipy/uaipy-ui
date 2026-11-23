@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -21,11 +21,14 @@ import {
   selectableDevices,
   withUnit,
 } from '../../lib/readings'
-import type { DemoChartVariant } from './DemoChart'
+import type { DemoChartVariant, DemoSeries } from './DemoChart'
 
 const DemoChart = lazy(() =>
   import('./DemoChart').then((module) => ({ default: module.DemoChart })),
 )
+
+/** Cor fixa por posição do sensor no dispositivo (a mesma no gráfico e na lista). */
+const palette = ['#4887f6', '#59c3cf', '#e2635e', '#f5a623', '#0c9d61', '#9b6bff']
 
 const deviceTypeLabel = { sensor: 'Sensor', actuator: 'Atuador', gateway: 'Gateway' } as const
 const statusLabel = { online: 'Online', offline: 'Sem conexão', error: 'Com erro' } as const
@@ -50,6 +53,22 @@ export function DemoSection() {
   const selected = options.find((option) => option.device.deviceId === deviceId) ?? options[0]
   const actors = selected.device.actors.filter((actor) => actor.data.length > 0)
   const actor = actors.find((item) => item.actorId === actorId) ?? actors[0]
+  // Sensores agrupados por unidade: o gráfico mostra uma unidade por vez (altura fixa).
+  const groups = new Map<string, DemoSeries[]>()
+  actors.forEach((item, index) => {
+    const list = groups.get(item.unitOfMeasurement) ?? []
+    list.push({ actor: item, color: palette[index % palette.length] })
+    groups.set(item.unitOfMeasurement, list)
+  })
+  const unit = actor.unitOfMeasurement
+  const unitSeries = groups.get(unit) ?? []
+  const colorOf = (id: string) =>
+    palette[
+      Math.max(
+        0,
+        actors.findIndex((item) => item.actorId === id),
+      ) % palette.length
+    ]
   const stats = readingStats(actor.data)
   const Trend = stats ? trend[stats.trend].icon : ArrowRight
 
@@ -72,7 +91,6 @@ export function DemoSection() {
                 setDeviceId(event.target.value)
                 setActorId('')
               }}
-              disabled={isSample}
             >
               {options.map(({ project, device }) => (
                 <option key={device.deviceId} value={device.deviceId}>
@@ -156,7 +174,8 @@ export function DemoSection() {
         <figure className="demo-chart">
           <figcaption className="demo-chart-head">
             <span>
-              {actor.actorName} · últimas {actor.data.length} leituras
+              {unitSeries.length > 1 ? `${unitSeries.length} sensores em ${unit}` : actor.actorName}{' '}
+              · últimas {actor.data.length} leituras
             </span>
             <span className="chart-variant-toggle" role="group" aria-label="Tipo de gráfico">
               <button
@@ -177,16 +196,40 @@ export function DemoSection() {
               </button>
             </span>
           </figcaption>
+          {groups.size > 1 && (
+            <div className="demo-unit-tabs" role="tablist" aria-label="Unidade de medida">
+              {Array.from(groups.entries()).map(([groupUnit, list]) => (
+                <button
+                  key={groupUnit}
+                  type="button"
+                  role="tab"
+                  aria-selected={groupUnit === unit}
+                  onClick={() => setActorId(list[0].actor.actorId)}
+                >
+                  {list.length <= 2
+                    ? list.map((item) => item.actor.actorName).join(' e ')
+                    : `${list.length} sensores`}
+                  <span>{groupUnit}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <Suspense fallback={<div className="demo-chart-canvas" role="status" />}>
-            <DemoChart actor={actor} variant={variant} />
+            <DemoChart
+              series={unitSeries}
+              unit={unit}
+              variant={variant}
+              highlightId={actor.actorId}
+            />
           </Suspense>
         </figure>
 
-        <div className="demo-sensors">
+        <div className="demo-sensors" aria-label={`${actors.length} sensores do dispositivo`}>
           {actors.map((item) => (
             <SensorRow
               key={item.actorId}
               actor={item}
+              color={colorOf(item.actorId)}
               selected={item.actorId === actor.actorId}
               onSelect={() => setActorId(item.actorId)}
             />
@@ -199,10 +242,12 @@ export function DemoSection() {
 
 function SensorRow({
   actor,
+  color,
   selected,
   onSelect,
 }: {
   actor: PublicActor
+  color: string
   selected: boolean
   onSelect: () => void
 }) {
@@ -213,6 +258,7 @@ function SensorRow({
     <button
       type="button"
       className={`demo-sensor${selected ? ' is-selected' : ''}`}
+      style={{ '--sensor-color': color } as CSSProperties}
       aria-pressed={selected}
       onClick={onSelect}
     >

@@ -34,6 +34,6 @@ describe('readings', () => {
     const [project] = sampleProjects()
     const empty = { ...project.devices[0], deviceId: 'vazio', actors: [] }
     const options = selectableDevices([{ ...project, devices: [...project.devices, empty] }])
-    expect(options.map((option) => option.device.deviceId)).toEqual(['sample-device'])
+    expect(options.map((option) => option.device.deviceId)).toEqual(['sample-station', 'sample-greenhouse'])
   })
 })

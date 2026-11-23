@@ -1,14 +1,22 @@
 import { useCallback, useMemo } from 'react'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
-import { AriaComponent, GridComponent, TooltipComponent } from 'echarts/components'
+import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import type { EChartsOption } from 'echarts'
 
 import type { PublicActor } from '../../entities/public-data'
 import { niceTicks, sortReadings, withUnit } from '../../lib/readings'
 
-echarts.use([BarChart, LineChart, AriaComponent, GridComponent, TooltipComponent, SVGRenderer])
+echarts.use([
+  BarChart,
+  LineChart,
+  AriaComponent,
+  GridComponent,
+  LegendComponent,
+  TooltipComponent,
+  SVGRenderer,
+])
 
 export type DemoChartVariant = 'line' | 'bar'
 
@@ -20,21 +28,51 @@ const tooltipDate = new Intl.DateTimeFormat('pt-BR', {
   minute: '2-digit',
 })
 
-function buildOption(actor: PublicActor, variant: DemoChartVariant): EChartsOption {
-  const readings = sortReadings(actor.data)
-  const values = readings.map((reading) => reading.value)
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+export interface DemoSeries {
+  actor: PublicActor
+  color: string
+}
+
+interface TooltipItem {
+  marker: string
+  seriesIndex: number
+  value: [string, number]
+}
+
+function buildOption(
+  series: DemoSeries[],
+  unit: string,
+  variant: DemoChartVariant,
+  highlightId: string,
+): EChartsOption {
+  const values = series.flatMap(({ actor }) => actor.data.map((reading) => reading.value))
   // Barras partem de zero; a escala "redonda" é recalculada para esse intervalo.
   const min = Math.min(...values)
   const ticks = niceTicks(variant === 'bar' ? Math.min(0, min) : min, Math.max(...values))
   const lo = ticks[0]
   const hi = ticks[ticks.length - 1]
-  const unit = actor.unitOfMeasurement
+  const legend = series.length > 1
+
   return {
     animation: false,
     aria: { enabled: true },
-    color: ['#4887f6'],
     textStyle: { fontFamily },
-    grid: { top: 16, right: 16, bottom: 32, left: 64 },
+    grid: { top: legend ? 40 : 16, right: 16, bottom: 32, left: 64 },
+    legend: legend
+      ? {
+          type: 'scroll',
+          top: 0,
+          left: 64,
+          right: 16,
+          icon: 'roundRect',
+          itemWidth: 10,
+          itemHeight: 10,
+          itemGap: 16,
+          textStyle: { color: '#4b4b4b', fontSize: 12, fontFamily },
+        }
+      : undefined,
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -45,12 +83,15 @@ function buildOption(actor: PublicActor, variant: DemoChartVariant): EChartsOpti
       textStyle: { color: '#1f1f1f', fontSize: 12, fontFamily },
       extraCssText: 'box-shadow: 0 4px 10px rgb(0 0 0 / 8%); border-radius: 8px;',
       formatter: (params) => {
-        const [item] = (Array.isArray(params) ? params : [params]) as unknown as {
-          marker: string
-          value: [string, number]
-        }[]
-        if (!item) return ''
-        return `<div style="margin-bottom:6px;color:#8e8e8e">${tooltipDate.format(new Date(item.value[0]))}</div>${item.marker}${actor.actorName} <strong style="margin-left:8px">${withUnit(item.value[1], unit)}</strong>`
+        const list = (Array.isArray(params) ? params : [params]) as unknown as TooltipItem[]
+        if (!list.length) return ''
+        const rows = list
+          .map(
+            (item) =>
+              `<div style="display:flex;align-items:center;gap:12px;justify-content:space-between"><span>${item.marker}${escapeHtml(series[item.seriesIndex].actor.actorName)}</span><strong>${escapeHtml(withUnit(item.value[1], unit))}</strong></div>`,
+          )
+          .join('')
+        return `<div style="margin-bottom:6px;color:#8e8e8e">${tooltipDate.format(new Date(list[0].value[0]))}</div>${rows}`
       },
     },
     xAxis: {
@@ -71,31 +112,48 @@ function buildOption(actor: PublicActor, variant: DemoChartVariant): EChartsOpti
       },
       splitLine: { lineStyle: { color: '#eeeeee', type: 'dashed' } },
     },
-    series: [
-      variant === 'bar'
+    series: series.map(({ actor, color }) => {
+      const highlighted = actor.actorId === highlightId
+      const data = sortReadings(actor.data).map((reading) => [reading.timestamp, reading.value])
+      return variant === 'bar'
         ? {
-            type: 'bar',
+            type: 'bar' as const,
             name: actor.actorName,
-            data: readings.map((reading) => [reading.timestamp, reading.value]),
+            color,
+            data,
             barMaxWidth: 18,
-            itemStyle: { borderRadius: [3, 3, 0, 0] },
+            barGap: '15%',
+            itemStyle: { borderRadius: [3, 3, 0, 0], opacity: highlighted || !legend ? 1 : 0.55 },
           }
         : {
-            type: 'line',
+            type: 'line' as const,
             name: actor.actorName,
-            data: readings.map((reading) => [reading.timestamp, reading.value]),
+            color,
+            data,
+            z: highlighted ? 3 : 2,
             showSymbol: false,
             symbolSize: 7,
-            lineStyle: { width: 2 },
-            areaStyle: { color: 'rgba(72, 135, 246, 0.2)' },
-          },
-    ],
+            lineStyle: { width: highlighted ? 3 : 2, opacity: highlighted || !legend ? 1 : 0.6 },
+            // Só o sensor selecionado ganha área, para não poluir com vários sensores.
+            areaStyle: highlighted ? { color: color + '33' } : undefined,
+          }
+    }),
   }
 }
 
-export function DemoChart({ actor, variant }: { actor: PublicActor; variant: DemoChartVariant }) {
-  const option = useMemo(() => buildOption(actor, variant), [actor, variant])
-  // Callback ref com cleanup (React 19): recria o gráfico quando sensor ou tipo mudam.
+interface DemoChartProps {
+  series: DemoSeries[]
+  unit: string
+  variant: DemoChartVariant
+  highlightId: string
+}
+
+export function DemoChart({ series, unit, variant, highlightId }: DemoChartProps) {
+  const option = useMemo(
+    () => buildOption(series, unit, variant, highlightId),
+    [series, unit, variant, highlightId],
+  )
+  // Callback ref com cleanup (React 19): recria o gráfico quando dados, tipo ou destaque mudam.
   const attachChart = useCallback(
     (element: HTMLDivElement | null) => {
       if (!element) return
@@ -115,7 +173,7 @@ export function DemoChart({ actor, variant }: { actor: PublicActor; variant: Dem
       className="demo-chart-canvas"
       ref={attachChart}
       role="img"
-      aria-label={`Gráfico de ${actor.actorName} com as últimas ${actor.data.length} leituras`}
+      aria-label={`Gráfico de ${series.map((item) => item.actor.actorName).join(', ')} (${unit})`}
     />
   )
 }
