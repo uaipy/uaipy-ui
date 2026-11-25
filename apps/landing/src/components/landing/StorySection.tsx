@@ -25,7 +25,7 @@ export function StorySection() {
       <h2 id="story-title">O INÍCIO DE TUDO</h2>
       <div className="story-list">
         {stories.map(([image, text], index) => (
-          <article className={`story story-${index % 2 ? 'reverse' : 'normal'}`} key={image}>
+          <article className={`story${index % 2 ? ' reverse' : ''}`} key={image}>
             <div className="story-image">
               <img src={image} alt="" />
             </div>
