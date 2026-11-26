@@ -11,7 +11,10 @@ export function LandingFooter({ apiStatus }: { apiStatus: string }) {
             acessíveis, resilientes e sustentáveis.
           </p>
         </div>
-        <img className="partner-mark" src={lpAssets.partnerMark} alt="Marca parceira" />
+        <div className="footer-partners" aria-label="Parceiros">
+          <img src={lpAssets.iftmLogo} alt="Instituto Federal do Triângulo Mineiro" />
+          <img src={lpAssets.partnerMark} alt="Receita Federal" />
+        </div>
       </div>
       <hr />
       <p>Copyright ©2026 UAI.py. Todos os direitos reservados.</p>
