@@ -7,7 +7,7 @@ const stats = [
   ['5+', 'Participação em eventos'],
 ] as const
 
-const DESKTOP_QUERY = '(min-width: 641px)'
+const DESKTOP_QUERY = '(min-width: 769px)'
 
 export function StatsSection() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -33,7 +33,6 @@ export function StatsSection() {
             if (entry.isIntersecting) {
               targets.forEach((el) => el.classList.add('is-visible'))
             } else if (entry.boundingClientRect.top > 0) {
-              // saiu por baixo (usuário voltou o scroll): esconde de novo
               targets.forEach((el) => el.classList.remove('is-visible'))
             }
           }
