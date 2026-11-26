@@ -56,6 +56,7 @@ export function StatsSection() {
       ref={sectionRef}
       className="stats-band"
       aria-label="Números do projeto"
+      data-section="numeros"
       style={{ '--stats-bg': `url(${lpAssets.statsBackground})` } as CSSProperties}
     >
       <div ref={gridRef} className="lp-container stats-grid">

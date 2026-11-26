@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { lpAssets } from '../../assets/lp'
+import { SITE } from '../../content/site'
 
 const MOBILE_QUERY = '(max-width: 900px)'
 
@@ -44,9 +45,12 @@ export function LandingHeader() {
   }
 
   return (
-    <header className={`lp-header${isOpen ? ' is-open' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
+    <header
+      className={`lp-header${isOpen ? ' is-open' : ''}${isScrolled ? ' is-scrolled' : ''}`}
+      data-section="header"
+    >
       <a href="#topo" aria-label="UAI.py, início" onClick={goTop}>
-        <img src={lpAssets.logo} alt="UAI.py" />
+        <img src={lpAssets.logo} alt="" width={161} height={57} />
       </a>
       <button
         type="button"
@@ -59,16 +63,22 @@ export function LandingHeader() {
         <span aria-hidden="true" />
       </button>
       <nav id="lp-nav" aria-label="Navegação principal">
-        <a href="#projeto" onClick={close}>
+        <a href="#sobre" onClick={close}>
           Sobre o projeto
         </a>
         <a href="#demonstracao" onClick={close}>
           Demonstração
         </a>
-        <a href="https://github.com/uaipy" target="_blank" rel="noreferrer" onClick={close}>
-          Repositório
+        <a
+          href={SITE.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={close}
+          data-track="menu_github"
+        >
+          GitHub
         </a>
-        <a href="#contato" onClick={close}>
+        <a href="#contato" className="nav-cta" onClick={close} data-track="menu_contato">
           Fale conosco
         </a>
       </nav>
