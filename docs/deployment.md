@@ -1,63 +1,57 @@
-# Deploy da Landing Page
+# Deploy (Cloudflare)
 
-## Vercel
+Landing e dashboard são publicados na Cloudflare como Workers que servem apenas
+arquivos estáticos (sem script). A configuração de cada app fica versionada em
+`apps/<app>/wrangler.jsonc`:
 
-Criar um projeto Vercel conectado ao repositório público da organização
-`uaipy-ui` com:
+- `assets.directory: ./dist` com `not_found_handling: single-page-application`
+  (rotas da SPA caem no `index.html`)
+- headers de segurança e cache em `apps/<app>/public/_headers`, copiado para o
+  `dist` pelo Vite
+- URL `*.workers.dev` ligada para validação e previews de PR
 
-- Root Directory: `apps/landing`
-- Framework Preset: Vite
-- Build Command: `pnpm build`
-- Output Directory: `dist`
-- Install Command: `pnpm install --frozen-lockfile`
+## Deploy automático (GitHub Actions)
 
-Configurar `VITE_API_BASE_URL` como variável pública nos ambientes Production,
-Preview e Development. Essa variável não é um segredo e será incorporada ao
-bundle do navegador.
+O job `deploy` do `.github/workflows/ci.yml` roda depois que o job `quality`
+passa:
 
-### Deploy automático (GitHub Actions + Vercel CLI)
+- merge/push na `main` → produção (`wrangler deploy`)
+- pull request do próprio repositório → preview
+  (`wrangler versions upload --preview-alias pr-<número>`), sem afetar a
+  produção; o link aparece no PR
 
-O job `deploy` do `.github/workflows/ci.yml` publica landing e dashboard depois
-que o job `quality` passa:
+Configuração única em Settings > Secrets and variables > Actions:
 
-- pull request do próprio repositório → deploy de preview (link no PR)
-- merge/push na `main` → deploy de produção
+| Tipo     | Nome                    | Valor                                                                    |
+| -------- | ----------------------- | ------------------------------------------------------------------------ |
+| secret   | `CLOUDFLARE_API_TOKEN`  | Token com o template "Edit Cloudflare Workers", restrito à conta         |
+| secret   | `CLOUDFLARE_ACCOUNT_ID` | ID da conta (`wrangler whoami` ou painel da Cloudflare)                  |
+| variable | `VITE_API_BASE_URL`     | `https://api.uaipy.com.br`                                               |
+| variable | `VITE_WHATSAPP_NUMBER`  | Opcional. Só dígitos, 55 + DDD + número (usado no formulário da landing) |
 
-Os projetos ficam na conta Vercel `uaipy-dev` (`uaipy-landing` e
-`uaipy-dashboard`), cada um com a raiz na pasta do app. Em Settings > Secrets and
-variables > Actions do GitHub:
+As variáveis `VITE_*` são públicas e vão para o bundle do navegador. Nunca
+coloque segredos nelas.
 
-- secret `VERCEL_TOKEN`: criado em https://vercel.com/account/tokens (a CLI não
-  pode criar tokens)
-- variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_LANDING` e
-  `VERCEL_PROJECT_ID_DASHBOARD` (IDs em `apps/*/.vercel/project.json` após
-  `vercel link`)
-
-As variáveis `VITE_*` continuam no projeto da Vercel e são baixadas pelo
-`vercel pull` durante o deploy.
-
-A integração Git da Vercel fica desligada (`git.deploymentEnabled: false` no
-`vercel.json`) para não haver deploy duplicado.
-
-Deploy manual, se necessário:
+Deploy manual, se necessário (requer `npx wrangler login`):
 
 ```bash
-pnpm vercel:landing --prod
+pnpm deploy:landing
+pnpm deploy:dashboard
 ```
 
-## Domínios e Cloudflare
+## Domínios
 
-Adicionar ao projeto Vercel:
+Depois de validar a URL `*.workers.dev`, ligar os domínios próprios na
+Cloudflare (a zona `uaipy.com.br` precisa estar na mesma conta):
 
-- `uaipy.com.br`
-- `www.uaipy.com.br`
+- `uaipy.com.br` → Worker `uaipy-landing` (Custom Domain)
+- `app.uaipy.com.br` → Worker `uaipy-dashboard` (Custom Domain)
+- `www.uaipy.com.br` → Redirect Rule 301 para `https://uaipy.com.br` mantendo o
+  caminho. O `_redirects` dos Workers não faz redirect por domínio. O registro
+  DNS do `www` precisa estar com proxy ativo.
 
-Adicionar `app.uaipy.com.br` somente quando o projeto do dashboard for publicado.
-Na Cloudflare, aplicar os registros DNS indicados pela Vercel. Validar primeiro
-com proxy desativado e ativar o proxy depois de confirmar HTTPS e redirects.
-
-O `vercel.json` redireciona todos os caminhos de `www.uaipy.com.br` para o
-domínio canônico e fornece fallback para as rotas da SPA.
+Remova antes os registros DNS antigos que apontam para a Vercel; um Custom
+Domain não pode ser criado sobre um CNAME existente.
 
 ## CORS da API
 
@@ -75,7 +69,8 @@ contém nenhum token privado.
 - [ ] Landing abre em `https://uaipy.com.br`
 - [ ] `www.uaipy.com.br` redireciona para o domínio canônico em qualquer caminho
 - [ ] `/robots.txt` e `/sitemap.xml` retornam `200`
+- [ ] Rotas internas do dashboard abrem direto (fallback da SPA)
 - [ ] API aparece como online no rodapé
 - [ ] Console do navegador não apresenta erro de CORS ou CSP
-- [ ] Headers de segurança estão presentes
+- [ ] Headers de segurança estão presentes (`curl -I`)
 - [ ] CI passou na branch principal
