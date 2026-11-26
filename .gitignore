@@ -13,3 +13,6 @@ coverage/
 *.pem
 *.key
 *.crt
+
+.agents/
+codigo-direto/
