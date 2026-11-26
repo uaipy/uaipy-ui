@@ -88,8 +88,8 @@ importers:
   apps/landing:
     dependencies:
       '@uaipy/ui':
-        specifier: ^0.3.0
-        version: 0.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.3.2
+        version: 0.3.2(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.2.0
         version: 19.3.1
@@ -762,13 +762,6 @@ packages:
   '@typescript-eslint/visitor-keys@8.72.2':
     resolution: {integrity: sha512-NAGrjn0Pitjqzq/GkgMC4kBYm233PQ8GffyQ9+kTA3AlNQYEzOf25EIM02BAHZv5FRJSpHpJk+OGUxVkOB93GQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
-
-  '@uaipy/ui@0.3.0':
-    resolution: {integrity: sha512-LmY8Y9965jDUaftbQxldQ5BeUL6MlFs+hLpoobmTaRD5SRzoknakyyEQaaColBlCvoK06ihLPdwsTZ2mi4nFhw==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      react: '>=18'
-      react-dom: '>=18'
 
   '@uaipy/ui@0.3.2':
     resolution: {integrity: sha512-hiT+cFpwYsg+F/2eST5vXwsptR4ZaIGnnxoqEt5bd8+x8LSHpioie6oBqLd1ZaRBbcjZdahGXYjidsN4k6gGNw==}
@@ -2167,11 +2160,6 @@ snapshots:
     dependencies:
       '@typescript-eslint/types': 8.72.2
       eslint-visitor-keys: 5.0.1
-
-  '@uaipy/ui@0.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   '@uaipy/ui@0.3.2(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

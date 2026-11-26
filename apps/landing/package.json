@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@uaipy/ui": "^0.3.0",
+    "@uaipy/ui": "^0.3.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "swr": "^2.3.6"
