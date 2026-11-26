@@ -27,3 +27,74 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm run audit
+
+  # Deploy pela CLI da Vercel, sempre depois do job de qualidade passar:
+  # - pull request (do próprio repositório) → preview, com link no PR via "environment"
+  # - push na main (merge)                  → produção
+  # Configuração em Settings > Secrets and variables > Actions:
+  #   secret    VERCEL_TOKEN
+  #   variables VERCEL_ORG_ID, VERCEL_PROJECT_ID_LANDING, VERCEL_PROJECT_ID_DASHBOARD
+  # Cada projeto Vercel tem como raiz a pasta do app (apps/landing, apps/dashboard).
+  # As variáveis do app (VITE_*) vêm do projeto na Vercel via `vercel pull`.
+  deploy:
+    name: Deploy ${{ matrix.app }} (${{ github.event_name == 'push' && 'produção' || 'preview' }})
+    needs: quality
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: landing
+            project_var: VERCEL_PROJECT_ID_LANDING
+          - app: dashboard
+            project_var: VERCEL_PROJECT_ID_DASHBOARD
+    environment:
+      name: ${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars[matrix.project_var] }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_TELEMETRY_DISABLED: '1'
+      VERCEL_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
+      APP_DIR: apps/${{ matrix.app }}
+    steps:
+      - name: Verificar configuração da Vercel
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing secret:VERCEL_TOKEN"
+          [ -n "$VERCEL_ORG_ID" ] || missing="$missing var:VERCEL_ORG_ID"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing var:${{ matrix.project_var }}"
+          if [ -n "$missing" ]; then
+            echo "::error::Configure em Settings > Secrets and variables > Actions:$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar Vercel CLI
+        run: npm install --global vercel@67.0.0
+      - name: Baixar configuração e variáveis do projeto
+        run: vercel pull --yes --environment="$VERCEL_ENV" --cwd "$APP_DIR" --token="$VERCEL_TOKEN"
+      - name: Build
+        run: vercel build $PROD_FLAG --cwd "$APP_DIR" --token="$VERCEL_TOKEN"
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt $PROD_FLAG --cwd "$APP_DIR" --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### ${{ matrix.app }} ($VERCEL_ENV): $url" >> "$GITHUB_STEP_SUMMARY"
