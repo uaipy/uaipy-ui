@@ -15,14 +15,35 @@ Configurar `VITE_API_BASE_URL` como variável pública nos ambientes Production,
 Preview e Development. Essa variável não é um segredo e será incorporada ao
 bundle do navegador.
 
-O deploy pode ser iniciado pela CLI:
+### Deploy automático (GitHub Actions + Vercel CLI)
+
+O job `deploy` do `.github/workflows/ci.yml` publica landing e dashboard depois
+que o job `quality` passa:
+
+- pull request do próprio repositório → deploy de preview (link no PR)
+- merge/push na `main` → deploy de produção
+
+Os projetos ficam na conta Vercel `uaipy-dev` (`uaipy-landing` e
+`uaipy-dashboard`), cada um com a raiz na pasta do app. Em Settings > Secrets and
+variables > Actions do GitHub:
+
+- secret `VERCEL_TOKEN`: criado em https://vercel.com/account/tokens (a CLI não
+  pode criar tokens)
+- variables `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_LANDING` e
+  `VERCEL_PROJECT_ID_DASHBOARD` (IDs em `apps/*/.vercel/project.json` após
+  `vercel link`)
+
+As variáveis `VITE_*` continuam no projeto da Vercel e são baixadas pelo
+`vercel pull` durante o deploy.
+
+A integração Git da Vercel fica desligada (`git.deploymentEnabled: false` no
+`vercel.json`) para não haver deploy duplicado.
+
+Deploy manual, se necessário:
 
 ```bash
-pnpm vercel:landing
+pnpm vercel:landing --prod
 ```
-
-O deploy automático por push pode ser feito pela integração GitHub da Vercel.
-Não é necessário criar secrets de deploy no GitHub nesse modelo.
 
 ## Domínios e Cloudflare
 
