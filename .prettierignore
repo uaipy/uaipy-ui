@@ -9,3 +9,4 @@ codigo-direto
 .env.example
 **/node_modules
 **/dist
+**/dist-ssr
