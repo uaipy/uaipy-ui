@@ -2,9 +2,11 @@ import type { ApiRootEntity } from '../entities/api-root'
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '')
 
-if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL não configurada')
-
 export async function getApiRoot(): Promise<ApiRootEntity> {
+  // falha só na chamada: sem a variável, o rodapé mostra "indisponível" em vez de a página inteira
+  // quebrar (e o pré-render do build funciona mesmo sem a API configurada)
+  if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL não configurada')
+
   const response = await fetch(`${apiBaseUrl}/`, {
     headers: { Accept: 'text/html, application/json' },
   })

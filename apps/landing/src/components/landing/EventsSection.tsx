@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { lpAssets } from '../../assets/lp'
 
 const events = [
   {
     title: 'MNR 2024',
-    text: 'Apresentação do ecossistema UAI.py para a comunidade técnica.',
+    text: 'Apresentação do ecossistema UAI.py para a comunidade técnica na Mostra Nacional de Robótica.',
     image: lpAssets.events.mnr2024,
     alt: 'Equipe da UAI.py em frente ao pavilhão da Mostra Nacional de Robótica 2024',
   },
@@ -17,6 +17,16 @@ const events = [
 ]
 
 const AUTOPLAY_MS = 5000
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+function subscribeReducedMotion(onChange: () => void) {
+  const media = window.matchMedia(REDUCED_MOTION)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+const getReducedMotion = () => window.matchMedia(REDUCED_MOTION).matches
+// no HTML pré-renderizado o carrossel nasce sem autoplay; o navegador decide na hidratação
+const getServerReducedMotion = () => true
 // o primeiro slide é repetido no fim: ao chegar nele, volta pro início sem animação (loop infinito)
 const slides = [...events, events[0]]
 
@@ -24,6 +34,15 @@ export function EventsSection() {
   const carouselRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
+  // WCAG 2.2.2: conteúdo que se move sozinho por mais de 5 s precisa de um controle de pausa
+  const [isPlaying, setIsPlaying] = useState(true)
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    getServerReducedMotion,
+  )
+  const canAutoplay = !prefersReducedMotion
+  const isAutoplaying = canAutoplay && isPlaying
 
   const position = () => {
     const track = trackRef.current
@@ -61,7 +80,7 @@ export function EventsSection() {
   // passa sozinho; pausa com mouse em cima, foco, toque ou aba em segundo plano
   useEffect(() => {
     const carousel = carouselRef.current
-    if (!carousel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!carousel || !isAutoplaying) return
 
     let paused = false
     const pause = () => (paused = true)
@@ -85,7 +104,7 @@ export function EventsSection() {
       carousel.removeEventListener('touchstart', pause)
       carousel.removeEventListener('touchend', resume)
     }
-  }, [])
+  }, [isAutoplaying])
 
   const next = () => scrollToPosition(position() + 1)
   const prev = () => {
@@ -100,10 +119,16 @@ export function EventsSection() {
   }
 
   return (
-    <section className="events-section lp-container" aria-labelledby="events-title">
+    <section
+      className="events-section lp-container"
+      aria-labelledby="events-title"
+      data-section="eventos"
+    >
       <header>
-        <h2 id="events-title">EVENTOS</h2>
-        <p>Já levamos a UAI.py para diversos eventos tech por todo o Brasil!</p>
+        <h2 id="events-title" className="section-title">
+          Eventos
+        </h2>
+        <p>A UAI.py já foi apresentada em eventos de tecnologia e robótica pelo Brasil.</p>
       </header>
 
       <div
@@ -114,22 +139,37 @@ export function EventsSection() {
         aria-label="Eventos"
       >
         <div ref={trackRef} className="event-track">
-          {slides.map((event, index) => (
-            <article
-              key={`${event.title}-${index}`}
-              className="event-card"
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${(index % events.length) + 1} de ${events.length}: ${event.title}`}
-              aria-hidden={index === events.length || undefined}
-            >
-              <img src={event.image} alt={event.alt} loading="lazy" />
-              <div className="event-caption">
-                <h3>{event.title}</h3>
-                <p>{event.text}</p>
-              </div>
-            </article>
-          ))}
+          {slides.map((event, index) => {
+            const isClone = index === events.length
+            // o clone repete o primeiro slide só para o loop: fica fora da árvore de acessibilidade
+            // e não duplica o título no outline da página
+            const Title = isClone ? 'p' : 'h3'
+            return (
+              <article
+                key={`${event.title}-${index}`}
+                className="event-card"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${(index % events.length) + 1} de ${events.length}: ${event.title}`}
+                aria-hidden={isClone || undefined}
+              >
+                <img
+                  src={event.image.large}
+                  srcSet={`${event.image.small} 800w, ${event.image.large} 1600w`}
+                  sizes="(max-width: 1216px) calc(100vw - 64px), 1120px"
+                  alt={isClone ? '' : event.alt}
+                  width={event.image.width}
+                  height={event.image.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="event-caption">
+                  <Title className="event-title">{event.title}</Title>
+                  <p>{event.text}</p>
+                </div>
+              </article>
+            )
+          })}
         </div>
 
         <button
@@ -148,6 +188,27 @@ export function EventsSection() {
         >
           <span aria-hidden="true">›</span>
         </button>
+
+        {canAutoplay && (
+          <button
+            type="button"
+            className="event-nav is-toggle"
+            aria-label={
+              isPlaying
+                ? 'Pausar troca automática dos eventos'
+                : 'Retomar troca automática dos eventos'
+            }
+            onClick={() => setIsPlaying((playing) => !playing)}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              {isPlaying ? (
+                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+              ) : (
+                <path d="M8 5.5v13a.5.5 0 0 0 .76.43l10.4-6.5a.5.5 0 0 0 0-.86L8.76 5.07A.5.5 0 0 0 8 5.5Z" />
+              )}
+            </svg>
+          </button>
+        )}
 
         <div className="event-dots">
           {events.map((event, index) => (

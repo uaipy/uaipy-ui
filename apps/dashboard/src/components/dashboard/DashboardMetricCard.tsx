@@ -11,11 +11,21 @@ interface DashboardMetricCardProps {
   detail?: string
 }
 
-export function DashboardMetricCard({ label, value, icon: Icon, tone, status, statusTone, detail }: DashboardMetricCardProps) {
+export function DashboardMetricCard({
+  label,
+  value,
+  icon: Icon,
+  tone,
+  status,
+  statusTone,
+  detail,
+}: DashboardMetricCardProps) {
   return (
     <article className="dashboard-metric-card">
       <div className="dashboard-metric-heading">
-        <span className={`dashboard-metric-icon ${tone}`}><Icon aria-hidden="true" size={16} /></span>
+        <span className={`dashboard-metric-icon ${tone}`}>
+          <Icon aria-hidden="true" size={16} />
+        </span>
         <h3>{label}</h3>
         <Ellipsis aria-hidden="true" size={18} />
       </div>

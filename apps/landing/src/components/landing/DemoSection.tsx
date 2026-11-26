@@ -85,13 +85,21 @@ const chart = buildPaths()
 
 export function DemoSection() {
   return (
-    <section id="demonstracao" className="demo-section lp-container" aria-labelledby="demo-title">
+    <section
+      id="demonstracao"
+      className="demo-section lp-container"
+      aria-labelledby="demo-title"
+      data-section="demonstracao"
+    >
       <header>
-        <h2 id="demo-title">DEMONSTRAÇÃO</h2>
+        <h2 id="demo-title" className="section-title">
+          Demonstração
+        </h2>
         <p>
-          Esse é um preview dos dados já tratados e como são apresentados no{' '}
-          <strong>Dashboard</strong>.
+          Veja como as leituras de um sensor chegam ao <strong>dashboard</strong> da UAI.py: já
+          tratadas, com histórico do dia e resumo de mínima, média e máxima.
         </p>
+        <span className="demo-note">Dados ilustrativos</span>
       </header>
 
       <div className="demo-panel">

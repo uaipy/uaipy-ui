@@ -21,7 +21,7 @@ function Icon({ children }: { children: ReactNode }) {
 const applications = [
   {
     title: 'Pluviômetro',
-    text: 'Medição de chuva para acompanhar o comportamento do clima.',
+    text: 'Mede o volume de chuva para acompanhar o comportamento do clima na região.',
     icon: (
       <Icon>
         <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
@@ -30,7 +30,7 @@ const applications = [
   },
   {
     title: 'Sensor de umidade',
-    text: 'Leituras ambientais para apoiar projetos e decisões locais.',
+    text: 'Registra a umidade do ambiente para apoiar pesquisas e decisões locais.',
     icon: (
       <Icon>
         <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
@@ -41,7 +41,7 @@ const applications = [
   },
   {
     title: 'Sensor de temperatura',
-    text: 'Dados de temperatura tratados e prontos para visualização.',
+    text: 'Acompanha a temperatura ao longo do dia, com os dados prontos para análise.',
     icon: (
       <Icon>
         <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
@@ -52,21 +52,28 @@ const applications = [
 
 export function ApplicationsSection() {
   return (
-    <section className="applications-section" aria-labelledby="applications-title">
+    <section
+      className="applications-section"
+      aria-labelledby="applications-title"
+      data-section="aplicacoes"
+    >
       <div className="applications-card lp-container">
-        <h2 id="applications-title">POSSÍVEIS APLICAÇÕES</h2>
-        <div className="application-grid">
+        <h2 id="applications-title">Possíveis aplicações</h2>
+        <p className="applications-intro">
+          Exemplos de monitoramento que podem rodar em uma central UAI.py.
+        </p>
+        <ul className="application-grid">
           {applications.map(({ icon, title, text }) => (
-            <article className="application-card" key={title}>
+            <li className="application-card" key={title}>
               <span className="application-icon" aria-hidden="true">
                 {icon}
               </span>
               <h3>{title}</h3>
-              <div />
+              <div aria-hidden="true" />
               <p>{text}</p>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   )
