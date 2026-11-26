@@ -24,7 +24,13 @@ export const dashboardTableFeatures = tableFeatures({
   sortFns: { alphanumeric: sortFn_alphanumeric },
 })
 
-export function DashboardDataTable<Row extends RowData>({ data, columns, caption, emptyMessage = 'Nenhum registro encontrado.', className = '' }: DashboardDataTableProps<Row>) {
+export function DashboardDataTable<Row extends RowData>({
+  data,
+  columns,
+  caption,
+  emptyMessage = 'Nenhum registro encontrado.',
+  className = '',
+}: DashboardDataTableProps<Row>) {
   const table = useTable({
     features: dashboardTableFeatures,
     data,
@@ -42,13 +48,35 @@ export function DashboardDataTable<Row extends RowData>({ data, columns, caption
                 const direction = header.column.getIsSorted()
                 const canSort = header.column.getCanSort()
                 return (
-                  <th key={header.id} scope="col" aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none'}>
+                  <th
+                    key={header.id}
+                    scope="col"
+                    aria-sort={
+                      direction === 'asc'
+                        ? 'ascending'
+                        : direction === 'desc'
+                          ? 'descending'
+                          : 'none'
+                    }
+                  >
                     {header.isPlaceholder ? null : canSort ? (
-                      <button type="button" onClick={header.column.getToggleSortingHandler()} aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}>
-                  <table.FlexRender header={header} />
-                        {direction === 'asc' ? <ArrowUp aria-hidden="true" size={14} /> : direction === 'desc' ? <ArrowDown aria-hidden="true" size={14} /> : <ArrowUpDown aria-hidden="true" size={14} />}
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        aria-label={`Ordenar por ${String(header.column.columnDef.header)}`}
+                      >
+                        <table.FlexRender header={header} />
+                        {direction === 'asc' ? (
+                          <ArrowUp aria-hidden="true" size={14} />
+                        ) : direction === 'desc' ? (
+                          <ArrowDown aria-hidden="true" size={14} />
+                        ) : (
+                          <ArrowUpDown aria-hidden="true" size={14} />
+                        )}
                       </button>
-                    ) : <table.FlexRender header={header} />}
+                    ) : (
+                      <table.FlexRender header={header} />
+                    )}
                   </th>
                 )
               })}
@@ -56,11 +84,23 @@ export function DashboardDataTable<Row extends RowData>({ data, columns, caption
           ))}
         </thead>
         <tbody>
-          {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
-              {row.getAllCells().map((cell) => <td key={cell.id}><table.FlexRender cell={cell} /></td>)}
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => (
+              <tr key={row.id}>
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id}>
+                    <table.FlexRender cell={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td className="dashboard-table-empty-cell" colSpan={columns.length}>
+                {emptyMessage}
+              </td>
             </tr>
-          )) : <tr><td className="dashboard-table-empty-cell" colSpan={columns.length}>{emptyMessage}</td></tr>}
+          )}
         </tbody>
       </table>
     </div>

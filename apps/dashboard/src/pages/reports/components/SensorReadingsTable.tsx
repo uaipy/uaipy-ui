@@ -1,7 +1,10 @@
 import { Typography } from '@uaipy/ui'
 import { createColumnHelper } from '@tanstack/react-table'
 
-import { DashboardDataTable, dashboardTableFeatures } from '../../../components/dashboard/DashboardDataTable'
+import {
+  DashboardDataTable,
+  dashboardTableFeatures,
+} from '../../../components/dashboard/DashboardDataTable'
 
 interface SensorReading {
   sensor: string
@@ -26,9 +29,21 @@ const columns = column.columns([
 
 export function SensorReadingsTable() {
   return (
-    <section className="dashboard-panel dashboard-sensor-table" aria-labelledby="sensor-readings-title">
-      <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="sensor-readings-title">Detalhamento por sensor</Typography><p>Resumo ilustrativo das medições disponíveis</p></div>
-      <DashboardDataTable data={readings} columns={columns} caption="Leitura, média e tendência dos sensores" />
+    <section
+      className="dashboard-panel dashboard-sensor-table"
+      aria-labelledby="sensor-readings-title"
+    >
+      <div className="dashboard-panel-heading">
+        <Typography as="h2" size="xl" id="sensor-readings-title">
+          Detalhamento por sensor
+        </Typography>
+        <p>Resumo ilustrativo das medições disponíveis</p>
+      </div>
+      <DashboardDataTable
+        data={readings}
+        columns={columns}
+        caption="Leitura, média e tendência dos sensores"
+      />
     </section>
   )
 }
