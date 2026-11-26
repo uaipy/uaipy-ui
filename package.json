@@ -17,7 +17,7 @@
     "vercel:dashboard": "pnpm dlx vercel --cwd apps/dashboard"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
+    "prettier": "^3.10.1",
     "typescript": "^6.0.3"
   }
 }
