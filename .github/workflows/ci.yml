@@ -28,14 +28,13 @@ jobs:
       - run: pnpm build
       - run: pnpm run audit
 
-  # Deploy pela CLI da Vercel, sempre depois do job de qualidade passar:
-  # - pull request (do próprio repositório) → preview, com link no PR via "environment"
-  # - push na main (merge)                  → produção
+  # Deploy na Cloudflare (Worker só com arquivos estáticos), sempre depois do job de qualidade:
+  # - push na main (merge)                  → produção (`wrangler deploy`)
+  # - pull request (do próprio repositório) → preview sem afetar a produção
+  #   (`wrangler versions upload --preview-alias pr-<número>`), link no PR via "environment"
   # Configuração em Settings > Secrets and variables > Actions:
-  #   secret    VERCEL_TOKEN
-  #   variables VERCEL_ORG_ID, VERCEL_PROJECT_ID_LANDING, VERCEL_PROJECT_ID_DASHBOARD
-  # Cada projeto Vercel tem como raiz a pasta do app (apps/landing, apps/dashboard).
-  # As variáveis do app (VITE_*) vêm do projeto na Vercel via `vercel pull`.
+  #   secrets   CLOUDFLARE_API_TOKEN (permissão "Edit Cloudflare Workers"), CLOUDFLARE_ACCOUNT_ID
+  #   variables VITE_API_BASE_URL, VITE_WHATSAPP_NUMBER (opcional; públicas, vão para o bundle)
   deploy:
     name: Deploy ${{ matrix.app }} (${{ github.event_name == 'push' && 'produção' || 'preview' }})
     needs: quality
@@ -48,11 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - app: landing
-            project_var: VERCEL_PROJECT_ID_LANDING
-          - app: dashboard
-            project_var: VERCEL_PROJECT_ID_DASHBOARD
+        app: [landing, dashboard]
     environment:
       name: ${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || 'preview' }}
       url: ${{ steps.deploy.outputs.url }}
@@ -60,20 +55,19 @@ jobs:
       group: deploy-${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     env:
-      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ vars[matrix.project_var] }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_TELEMETRY_DISABLED: '1'
-      VERCEL_ENV: ${{ github.event_name == 'push' && 'production' || 'preview' }}
-      PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
-      APP_DIR: apps/${{ matrix.app }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER: npx --yes wrangler@4.168.0
     steps:
-      - name: Verificar configuração da Vercel
+      - name: Verificar configuração da Cloudflare
         run: |
           missing=""
-          [ -n "$VERCEL_TOKEN" ] || missing="$missing secret:VERCEL_TOKEN"
-          [ -n "$VERCEL_ORG_ID" ] || missing="$missing var:VERCEL_ORG_ID"
-          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing var:${{ matrix.project_var }}"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing secret:CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing secret:CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$VITE_API_BASE_URL" ] || missing="$missing var:VITE_API_BASE_URL"
           if [ -n "$missing" ]; then
             echo "::error::Configure em Settings > Secrets and variables > Actions:$missing"
             exit 1
@@ -86,15 +80,20 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Instalar Vercel CLI
-        run: npm install --global vercel@67.0.0
-      - name: Baixar configuração e variáveis do projeto
-        run: vercel pull --yes --environment="$VERCEL_ENV" --cwd "$APP_DIR" --token="$VERCEL_TOKEN"
+      - run: pnpm install --frozen-lockfile
       - name: Build
-        run: vercel build $PROD_FLAG --cwd "$APP_DIR" --token="$VERCEL_TOKEN"
+        run: pnpm --filter @uaipy/${{ matrix.app }} build
       - name: Deploy
         id: deploy
+        working-directory: apps/${{ matrix.app }}
         run: |
-          url=$(vercel deploy --prebuilt $PROD_FLAG --cwd "$APP_DIR" --token="$VERCEL_TOKEN")
+          if [ "${{ github.event_name }}" = "push" ]; then
+            $WRANGLER deploy | tee wrangler.log
+          else
+            $WRANGLER versions upload --preview-alias "pr-${{ github.event.pull_request.number }}" | tee wrangler.log
+          fi
+          # prefere a URL fixa do alias do PR; senão, a URL do deploy
+          url=$(grep -oE 'https://pr-[a-z0-9-]+\.[a-z0-9.-]+\.workers\.dev' wrangler.log | tail -1)
+          [ -n "$url" ] || url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' wrangler.log | tail -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "### ${{ matrix.app }} ($VERCEL_ENV): $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ${{ matrix.app }}: $url" >> "$GITHUB_STEP_SUMMARY"

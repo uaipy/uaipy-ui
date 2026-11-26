@@ -1,0 +1,15 @@
+// Deploy na Cloudflare como Worker só de arquivos estáticos (sem script):
+// o Vite gera ./dist e a Cloudflare serve com fallback de SPA para o index.html.
+// Headers de segurança/cache: public/_headers (copiado para dist pelo Vite).
+{
+  "$schema": "https://unpkg.com/wrangler@4.168.0/config-schema.json",
+  "name": "uaipy-landing",
+  "compatibility_date": "2026-11-26",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  // URL *.workers.dev ligada para validar antes do domínio próprio e para os previews de PR
+  "workers_dev": true,
+  "preview_urls": true,
+}

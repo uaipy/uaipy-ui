@@ -45,25 +45,20 @@ pnpm build
 pnpm audit
 ```
 
-## Vercel e Cloudflare
+## Deploy (Cloudflare)
 
-Use dois projetos Vercel, ambos ligados a este repositório, com Root Directory
-`apps/landing` e `apps/dashboard`. Isso preserva os builds independentes sem
-duplicar o código.
+Cada aplicação é publicada na Cloudflare como um Worker de arquivos estáticos,
+configurado em `apps/<app>/wrangler.jsonc` (fallback de SPA para rotas internas e
+headers em `public/_headers`). O deploy é automático pelo GitHub Actions: preview
+em cada pull request e produção a cada merge na `main`. Detalhes, secrets e
+domínios em [`docs/deployment.md`](docs/deployment.md).
 
 ```bash
-pnpm vercel:landing
-pnpm vercel:dashboard
+pnpm deploy:landing
+pnpm deploy:dashboard
 ```
-
-Na Vercel, associe `uaipy.com.br` e `www.uaipy.com.br` ao projeto landing e
-`app.uaipy.com.br` ao projeto dashboard. Configure os registros DNS na
-Cloudflare somente durante o deploy. Nenhuma ação externa é executada agora.
-
-O Vite gera uma SPA. Os arquivos `vercel.json` de cada aplicação garantem
-fallback para navegação direta e atualização de rotas internas.
 
 ## Segurança
 
 Variáveis `VITE_*` são públicas no bundle. Tokens, chaves privadas e segredos da
-API devem ficar exclusivamente no backend ou nos secrets da Vercel.
+API devem ficar exclusivamente no backend ou nos secrets do GitHub/Cloudflare.
