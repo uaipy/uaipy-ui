@@ -17,7 +17,7 @@ export function LandingFooter({ apiStatus }: { apiStatus: string }) {
         </div>
       </div>
       <hr />
-      <p>Copyright ©2026 UAI.py. Todos os direitos reservados.</p>
+      <p className="footer-copy">Copyright ©2024 UAI.py. Todos os direitos reservados.</p>
       <span className="footer-api" aria-live="polite">
         API: {apiStatus}
       </span>
