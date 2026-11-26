@@ -7,7 +7,7 @@ export function RepositoryBanner() {
       </div>
       <a
         className="yellow-action"
-        href="https://github.com/uaipy-ui"
+        href="https://github.com/uaipy"
         target="_blank"
         rel="noreferrer"
       >

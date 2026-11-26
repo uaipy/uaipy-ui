@@ -8,6 +8,17 @@ Base frontend em React puro, TypeScript, Vite e pnpm workspaces.
 As aplicações são independentes, compartilham o repositório e usam `@uaipy/ui`.
 A API existente não é implementada nem chamada nesta etapa.
 
+O dashboard reproduz as telas do Figma em `/`, `/login`, `/cadastro` e
+`/validar-codigo`. Os dados da home e o fluxo de autenticação são demonstrativos:
+nenhum e-mail é enviado ou verificado por um backend. Na prévia, use o código `123456` para testar a validação. O canal WhatsApp aparece como indisponível.
+O fluxo usa TanStack Query para as mutations, os controles exportados por `@uaipy/ui`
+e Apache ECharts para o gráfico de leituras ilustrativas.
+Os ícones das páginas usam Lucide; logos e linhas decorativas permanecem como assets.
+No app `apps/dashboard/src`, as telas ficam em `pages`, a navegação em `routes`,
+os componentes compartilhados em `components`, os arquivos de imagem em `assets`,
+os contratos em `types`, as chamadas em `services`, o provider em `contexts`, a
+configuração do cliente de queries em `lib` e os hooks em `hooks`.
+
 ## Requisitos e desenvolvimento
 
 Node.js 20+ e pnpm 10+.
