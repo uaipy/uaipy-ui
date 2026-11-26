@@ -105,10 +105,61 @@ export function EventsSection() {
         <h2 id="events-title">EVENTOS</h2>
         <p>Já levamos a UAI.py para diversos eventos tech por todo o Brasil!</p>
       </header>
-      <div className="event-card">
-        <div>
-          <h3>Robótica 2026</h3>
-          <p>Apresentação do ecossistema UAI.py para a comunidade técnica.</p>
+
+      <div
+        ref={carouselRef}
+        className="event-carousel"
+        role="region"
+        aria-roledescription="carrossel"
+        aria-label="Eventos"
+      >
+        <div ref={trackRef} className="event-track">
+          {slides.map((event, index) => (
+            <article
+              key={`${event.title}-${index}`}
+              className="event-card"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${(index % events.length) + 1} de ${events.length}: ${event.title}`}
+              aria-hidden={index === events.length || undefined}
+            >
+              <img src={event.image} alt={event.alt} loading="lazy" />
+              <div className="event-caption">
+                <h3>{event.title}</h3>
+                <p>{event.text}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="event-nav is-prev"
+          aria-label="Evento anterior"
+          onClick={prev}
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button
+          type="button"
+          className="event-nav is-next"
+          aria-label="Próximo evento"
+          onClick={next}
+        >
+          <span aria-hidden="true">›</span>
+        </button>
+
+        <div className="event-dots">
+          {events.map((event, index) => (
+            <button
+              key={event.title}
+              type="button"
+              className={index === active ? 'is-active' : undefined}
+              aria-label={`Ir para ${event.title}`}
+              aria-current={index === active}
+              onClick={() => scrollToPosition(index)}
+            />
+          ))}
         </div>
       </div>
     </section>
