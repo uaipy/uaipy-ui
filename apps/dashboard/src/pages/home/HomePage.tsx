@@ -30,7 +30,9 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <a className="home-skip" href="#home-main">Pular para o conteúdo</a>
+      <a className="home-skip" href="#home-main">
+        Pular para o conteúdo
+      </a>
       <HomeSidebar menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
       <main id="home-main" className="home-main">
         <HomeHeader
