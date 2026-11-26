@@ -29,7 +29,7 @@ export const lpAssets = {
       small: eventRobocup2025Small,
       large: eventRobocup2025Large,
       width: 1600,
-      height: 875,
+      height: 1000,
     },
   },
   whatsapp,

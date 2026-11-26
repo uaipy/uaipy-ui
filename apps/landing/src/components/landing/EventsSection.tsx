@@ -12,7 +12,7 @@ const events = [
     title: 'RoboCup 2025',
     text: 'Demonstração da UAI.py para pesquisadores e estudantes de robótica.',
     image: lpAssets.events.robocup2025,
-    alt: 'Equipe da UAI.py na RoboCup 2025',
+    alt: 'Equipe da UAI.py em frente ao painel da RoboCup 2025, em Salvador',
   },
 ]
 
