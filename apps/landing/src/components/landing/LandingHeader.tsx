@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { lpAssets } from '../../assets/lp'
 
 const MOBILE_QUERY = '(max-width: 900px)'
@@ -8,7 +8,8 @@ export function LandingHeader() {
   const [isScrolled, setIsScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 8)
+    const onScroll = () =>
+      setIsScrolled((scrolled) => (scrolled ? window.scrollY > 4 : window.scrollY > 48))
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -35,9 +36,16 @@ export function LandingHeader() {
 
   const close = () => setIsOpen(false)
 
+  const goTop = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    close()
+    window.scrollTo({ top: 0 })
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+
   return (
     <header className={`lp-header${isOpen ? ' is-open' : ''}${isScrolled ? ' is-scrolled' : ''}`}>
-      <a href="#topo" aria-label="UAI.py, início" onClick={close}>
+      <a href="#topo" aria-label="UAI.py, início" onClick={goTop}>
         <img src={lpAssets.logo} alt="UAI.py" />
       </a>
       <button
@@ -57,7 +65,7 @@ export function LandingHeader() {
         <a href="#demonstracao" onClick={close}>
           Demonstração
         </a>
-        <a href="https://github.com/uaipy-ui" target="_blank" rel="noreferrer" onClick={close}>
+        <a href="https://github.com/uaipy" target="_blank" rel="noreferrer" onClick={close}>
           Repositório
         </a>
         <a href="#contato" onClick={close}>
