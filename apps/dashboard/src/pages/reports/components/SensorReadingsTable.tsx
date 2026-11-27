@@ -2,7 +2,10 @@ import { useMemo } from 'react'
 import { Typography } from '@uaipy/ui'
 import { createColumnHelper } from '@tanstack/react-table'
 
-import { DashboardDataTable, dashboardTableFeatures } from '../../../components/dashboard/DashboardDataTable'
+import {
+  DashboardDataTable,
+  dashboardTableFeatures,
+} from '../../../components/dashboard/DashboardDataTable'
 import { formatValue, readingStats, trendLabel, type SensorSeries } from '../../../lib/readings'
 
 interface SensorRow {
@@ -39,9 +42,22 @@ export function SensorReadingsTable({ series }: { series: SensorSeries[] }) {
     [series, multipleDevices],
   )
   return (
-    <section className="dashboard-panel dashboard-sensor-table" aria-labelledby="sensor-readings-title">
-      <div className="dashboard-panel-heading"><Typography as="h2" size="xl" id="sensor-readings-title">Detalhamento por sensor</Typography><p>Última leitura, média e variação no período</p></div>
-      <DashboardDataTable data={rows} columns={columns} caption="Leitura, média e tendência por sensor" emptyMessage="Nenhum sensor cadastrado neste projeto." />
+    <section
+      className="dashboard-panel dashboard-sensor-table"
+      aria-labelledby="sensor-readings-title"
+    >
+      <div className="dashboard-panel-heading">
+        <Typography as="h2" size="xl" id="sensor-readings-title">
+          Detalhamento por sensor
+        </Typography>
+        <p>Última leitura, média e variação no período</p>
+      </div>
+      <DashboardDataTable
+        data={rows}
+        columns={columns}
+        caption="Leitura, média e tendência por sensor"
+        emptyMessage="Nenhum sensor cadastrado neste projeto."
+      />
     </section>
   )
 }

@@ -33,12 +33,26 @@ export function ProjectFilter({ options, value, onChange }: ProjectFilterProps) 
       />
       {open && (
         <div className="home-project-filter-menu" role="group" aria-label="Filtrar por projeto">
-          <button type="button" onClick={() => { onChange(''); setOpen(false) }}>
+          <button
+            type="button"
+            onClick={() => {
+              onChange('')
+              setOpen(false)
+            }}
+          >
             Todos os projetos {!value && <Check aria-hidden="true" size={15} />}
           </button>
           {options.map((option) => (
-            <button key={option.value} type="button" onClick={() => { onChange(option.value); setOpen(false) }}>
-              {option.label}{value === option.value && <Check aria-hidden="true" size={15} />}
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+            >
+              {option.label}
+              {value === option.value && <Check aria-hidden="true" size={15} />}
             </button>
           ))}
         </div>

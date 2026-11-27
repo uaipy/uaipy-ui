@@ -6,13 +6,13 @@ Base frontend em React puro, TypeScript, Vite e pnpm workspaces.
 - `apps/dashboard`: aplicação principal (`app.uaipy.com.br`)
 
 As aplicações são independentes, compartilham o repositório e usam `@uaipy/ui`.
-A API existente não é implementada nem chamada nesta etapa.
+Ambas consomem a API do core-backend (`VITE_API_BASE_URL`, contrato em
+`docs/api/openapi.yaml`).
 
-O dashboard reproduz as telas do Figma em `/`, `/login`, `/cadastro` e
-`/validar-codigo`. Os dados da home e o fluxo de autenticação são demonstrativos:
-nenhum e-mail é enviado ou verificado por um backend. Na prévia, use o código `123456` para testar a validação. O canal WhatsApp aparece como indisponível.
-O fluxo usa TanStack Query para as mutations, os controles exportados por `@uaipy/ui`
-e Apache ECharts para o gráfico de leituras ilustrativas.
+O dashboard tem autenticação real por código enviado por e-mail (`POST /auth` e
+`POST /auth/verify`), projetos, dispositivos, sensores e relatórios vindos da API,
+com TanStack Query e Apache ECharts. A landing mostra na demonstração as leituras
+públicas (`GET /general/projects/data`) e o status da API no rodapé.
 Os ícones das páginas usam Lucide; logos e linhas decorativas permanecem como assets.
 No app `apps/dashboard/src`, as telas ficam em `pages`, a navegação em `routes`,
 os componentes compartilhados em `components`, os arquivos de imagem em `assets`,
@@ -45,25 +45,20 @@ pnpm build
 pnpm audit
 ```
 
-## Vercel e Cloudflare
+## Deploy (Cloudflare)
 
-Use dois projetos Vercel, ambos ligados a este repositório, com Root Directory
-`apps/landing` e `apps/dashboard`. Isso preserva os builds independentes sem
-duplicar o código.
+Cada aplicação é publicada na Cloudflare como um Worker de arquivos estáticos,
+configurado em `apps/<app>/wrangler.jsonc` (fallback de SPA para rotas internas e
+headers em `public/_headers`). O deploy é automático pelo GitHub Actions: preview
+em cada pull request e produção a cada merge na `main`. Detalhes, secrets e
+domínios em [`docs/deployment.md`](docs/deployment.md).
 
 ```bash
-pnpm vercel:landing
-pnpm vercel:dashboard
+pnpm deploy:landing
+pnpm deploy:dashboard
 ```
-
-Na Vercel, associe `uaipy.com.br` e `www.uaipy.com.br` ao projeto landing e
-`app.uaipy.com.br` ao projeto dashboard. Configure os registros DNS na
-Cloudflare somente durante o deploy. Nenhuma ação externa é executada agora.
-
-O Vite gera uma SPA. Os arquivos `vercel.json` de cada aplicação garantem
-fallback para navegação direta e atualização de rotas internas.
 
 ## Segurança
 
 Variáveis `VITE_*` são públicas no bundle. Tokens, chaves privadas e segredos da
-API devem ficar exclusivamente no backend ou nos secrets da Vercel.
+API devem ficar exclusivamente no backend ou nos secrets do GitHub/Cloudflare.

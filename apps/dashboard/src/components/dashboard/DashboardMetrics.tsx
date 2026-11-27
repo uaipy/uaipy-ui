@@ -20,10 +20,20 @@ interface DashboardMetricsProps {
   footer?: ReactNode
 }
 
-export function DashboardMetrics({ metrics, direction = 'row', className, footer }: DashboardMetricsProps) {
+export function DashboardMetrics({
+  metrics,
+  direction = 'row',
+  className,
+  footer,
+}: DashboardMetricsProps) {
   return (
-    <section className={`dashboard-metrics ${direction} ${className ?? ''}`} aria-label="Indicadores">
-      {metrics.map((metric) => <DashboardMetricCard key={metric.label} {...metric} />)}
+    <section
+      className={`dashboard-metrics ${direction} ${className ?? ''}`}
+      aria-label="Indicadores"
+    >
+      {metrics.map((metric) => (
+        <DashboardMetricCard key={metric.label} {...metric} />
+      ))}
       {footer}
     </section>
   )

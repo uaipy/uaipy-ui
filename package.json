@@ -13,11 +13,11 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "audit": "node scripts/audit.mjs",
-    "vercel:landing": "pnpm dlx vercel --cwd apps/landing",
-    "vercel:dashboard": "pnpm dlx vercel --cwd apps/dashboard"
+    "deploy:landing": "pnpm --filter @uaipy/landing build && cd apps/landing && npx --yes wrangler@4.168.0 deploy",
+    "deploy:dashboard": "pnpm --filter @uaipy/dashboard build && cd apps/dashboard && npx --yes wrangler@4.168.0 deploy"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
-    "typescript": "^5.9.3"
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3"
   }
 }

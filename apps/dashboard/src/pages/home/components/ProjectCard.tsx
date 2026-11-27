@@ -22,16 +22,33 @@ export function ProjectCard({ name, activity, meta, onSelect, actions }: Project
   return (
     <article className="home-project-card">
       <div className="home-project-top">
-        <span className="home-project-icon"><HomeIcon icon={Folder} /></span>
-        <Typography as="h3" size="base">{name}</Typography>
+        <span className="home-project-icon">
+          <HomeIcon icon={Folder} />
+        </span>
+        <Typography as="h3" size="base">
+          {name}
+        </Typography>
         {actions}
-        <Button type="button" className="home-project-open" variant="ghost" onClick={onSelect} aria-label={`Abrir ${name}`}>
-          {activity}<HomeIcon icon={ArrowUpRight} />
+        <Button
+          type="button"
+          className="home-project-open"
+          variant="ghost"
+          onClick={onSelect}
+          aria-label={`Abrir ${name}`}
+        >
+          {activity}
+          <HomeIcon icon={ArrowUpRight} />
         </Button>
       </div>
       <div className="home-project-meta">
         {meta.map((item) => (
-          <div key={item.label}><span>{item.label}</span><strong><HomeIcon icon={item.icon} />{item.value}</strong></div>
+          <div key={item.label}>
+            <span>{item.label}</span>
+            <strong>
+              <HomeIcon icon={item.icon} />
+              {item.value}
+            </strong>
+          </div>
         ))}
       </div>
     </article>
