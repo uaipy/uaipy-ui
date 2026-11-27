@@ -4,6 +4,7 @@ import { AuthPage } from '../pages/auth/AuthPage'
 import { HomePage } from '../pages/home/HomePage'
 import { NotFoundPage } from '../pages/not-found/NotFoundPage'
 import { RequireAuth } from './RequireAuth'
+import { ScientistOnly } from './ScientistOnly'
 
 const ProjectsPage = lazy(() =>
   import('../pages/projects/ProjectsPage').then((module) => ({ default: module.ProjectsPage })),
@@ -30,9 +31,11 @@ export function AppRoutes() {
       <Routes>
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/projetos" element={<ProjectsPage />} />
-          <Route path="/dispositivos" element={<DevicesPage />} />
-          <Route path="/relatorios" element={<ReportsPage />} />
+          <Route element={<ScientistOnly />}>
+            <Route path="/projetos" element={<ProjectsPage />} />
+            <Route path="/dispositivos" element={<DevicesPage />} />
+            <Route path="/relatorios" element={<ReportsPage />} />
+          </Route>
           <Route path="/configuracoes" element={<SettingsPage />} />
         </Route>
         <Route path="/login" element={<AuthPage mode="login" />} />

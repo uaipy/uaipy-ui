@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   actorsService,
   devicesService,
+  publicDataService,
   projectsService,
   readingsService,
   type CreateActorInput,
@@ -17,14 +18,29 @@ export const resourceKeys = {
   actors: (deviceId: string) => ['actors', deviceId] as const,
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: resourceKeys.projects, queryFn: () => projectsService.list() })
+/** `enabled: false` evita chamadas que dariam 403 (contas entusiasta). */
+export function useProjects({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: resourceKeys.projects,
+    queryFn: () => projectsService.list(),
+    enabled,
+  })
 }
 
-export function useDevices(projectId?: string) {
+export function useDevices(projectId?: string, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: resourceKeys.devices(projectId),
     queryFn: () => devicesService.list(projectId),
+    enabled,
+  })
+}
+
+export function usePublicProjects() {
+  return useQuery({
+    queryKey: ['public-projects'],
+    queryFn: () => publicDataService.list(),
+    // Os dispositivos enviam a cada ~10 s: o painel acompanha quase em tempo real.
+    refetchInterval: 10_000,
   })
 }
 

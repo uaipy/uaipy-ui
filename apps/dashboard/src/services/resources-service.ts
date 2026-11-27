@@ -12,6 +12,7 @@ export type CreateDeviceInput = Schemas['CreateDeviceRequest']
 export type UpdateDeviceInput = Schemas['UpdateDeviceRequest']
 export type CreateActorInput = Schemas['CreateActorRequest']
 export type UpdateUserInput = Schemas['UpdateUserRequest']
+export type PublicProject = Schemas['PublicProjectData']
 
 const id = (value: string) => ({ path: { id: value } })
 
@@ -98,5 +99,16 @@ export const actorsService = {
       }),
     )
     return body.data.data
+  },
+}
+
+/** Leituras por sensor pedidas ao endpoint público (máx. 1000 na API). */
+export const PUBLIC_READINGS_LIMIT = 60
+
+export const publicDataService = {
+  /** Projetos públicos com leituras (sem exigir perfil cientista). */
+  async list(limit = PUBLIC_READINGS_LIMIT) {
+    const body = await unwrap(api.GET('/general/projects/data', { params: { query: { limit } } }))
+    return body.data
   },
 }

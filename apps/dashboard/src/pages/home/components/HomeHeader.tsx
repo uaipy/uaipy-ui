@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AlertTriangle, Menu, X } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
@@ -19,6 +20,9 @@ interface HomeHeaderProps {
   onToggleMenu: () => void
   onDismissAlert: () => void
   onDiagnose: () => void
+  /** Substitui o texto e os badges padrão (home do entusiasta). */
+  subtitle?: string
+  badges?: ReactNode
 }
 
 function greeting(now = new Date()) {
@@ -36,6 +40,8 @@ export function HomeHeader({
   onToggleMenu,
   onDismissAlert,
   onDiagnose,
+  subtitle = 'Aqui estão os dados gerais das últimas 24h',
+  badges,
 }: HomeHeaderProps) {
   const firstName = userName.split(' ')[0]
   return (
@@ -54,8 +60,8 @@ export function HomeHeader({
         {greeting()}
         {firstName ? `, ${firstName}` : ''}!
       </Typography>
-      <p>Aqui estão os dados gerais das últimas 24h</p>
-      <SummaryBadges projects={projects} online={online} offline={offline} />
+      <p>{subtitle}</p>
+      {badges ?? <SummaryBadges projects={projects} online={online} offline={offline} />}
       {alert && (
         <div className="home-alert" role="status">
           <HomeIcon icon={AlertTriangle} />

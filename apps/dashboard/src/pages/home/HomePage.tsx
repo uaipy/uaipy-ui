@@ -5,6 +5,7 @@ import { QueryError } from '../../components/dashboard/QueryError'
 import { useDevices, useProjects } from '../../hooks/use-resources'
 import { formatRelative, lastSeen } from '../../lib/format'
 import { useSession } from '../../lib/session'
+import { EnthusiastHome } from './EnthusiastHome'
 import { DevicesPanel } from './components/DevicesPanel'
 import { HomeHeader, type HomeAlert } from './components/HomeHeader'
 import { HomeSidebar } from './components/HomeSidebar'
@@ -14,6 +15,11 @@ import { ReadingsPanel } from './components/ReadingsPanel'
 import './home.css'
 
 export function HomePage() {
+  const session = useSession()
+  return session?.user.role === 'enthusiast' ? <EnthusiastHome /> : <ScientistHome />
+}
+
+function ScientistHome() {
   const navigate = useNavigate()
   const session = useSession()
   const projects = useProjects()

@@ -9,6 +9,8 @@ import {
 import { Button } from '@uaipy/ui'
 import { Link } from 'react-router-dom'
 
+import { useSession } from '../../../lib/session'
+
 import { homeLogo } from '../../../assets/home'
 import { HomeIcon } from './HomeIcon'
 
@@ -19,14 +21,23 @@ interface HomeSidebarProps {
 }
 
 const navigation = [
-  { id: 'home', label: 'Geral', href: '/', icon: LayoutDashboard },
+  { id: 'home', label: 'Geral', href: '/', icon: LayoutDashboard, enthusiast: true },
   { id: 'projects', label: 'Projetos', href: '/projetos', icon: Folder },
   { id: 'devices', label: 'Dispositivos', href: '/dispositivos', icon: Cpu },
   { id: 'reports', label: 'Relatórios', href: '/relatorios', icon: ChartNoAxesCombined },
-  { id: 'settings', label: 'Configurações', href: '/configuracoes', icon: Settings },
+  {
+    id: 'settings',
+    label: 'Configurações',
+    href: '/configuracoes',
+    icon: Settings,
+    enthusiast: true,
+  },
 ] as const
 
 export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: HomeSidebarProps) {
+  // Entusiastas só acessam a visão pública e as configurações (o resto dá 403 na API).
+  const isEnthusiast = useSession()?.user.role === 'enthusiast'
+  const items = isEnthusiast ? navigation.filter((item) => 'enthusiast' in item) : navigation
   return (
     <aside className={`home-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Navegação principal">
       <div className="home-brand-row">
@@ -44,7 +55,7 @@ export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: Home
         </Button>
       </div>
       <nav className="home-nav" aria-label="Páginas do dashboard">
-        {navigation.map(({ id, label, href, icon }) => (
+        {items.map(({ id, label, href, icon }) => (
           <Link
             key={id}
             to={href}
@@ -52,7 +63,7 @@ export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: Home
             aria-current={activePage === id ? 'page' : undefined}
           >
             <HomeIcon icon={icon} />
-            {label}
+            {isEnthusiast && id === 'home' ? 'Explorar' : label}
           </Link>
         ))}
       </nav>
