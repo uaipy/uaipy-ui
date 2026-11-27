@@ -38,9 +38,6 @@ export function HeroSection() {
           </div>
         </div>
         <div className="hero-trust">
-          <p>
-            Nasceu da iniciativa “Além do Horizonte”, da Receita Federal, em parceria com o IFTM.
-          </p>
           <div className="hero-trust-logos">
             <img
               src={lpAssets.partnerMark}
@@ -57,6 +54,9 @@ export function HeroSection() {
               decoding="async"
             />
           </div>
+          <p>
+            Nasceu da iniciativa “Além do Horizonte”, da Receita Federal, em parceria com o IFTM.
+          </p>
         </div>
         <ul className="tag-list" aria-label="Características do projeto">
           <li>IoT</li>

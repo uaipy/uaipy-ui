@@ -45,8 +45,8 @@ export function PossibilitiesSection() {
             </li>
           ))}
         </ol>
-        <a className="outline-action" href="#historia" data-track="sobre_historia">
-          Veja como o projeto começou <span aria-hidden="true">↓</span>
+        <a className="outline-action" href="#demonstracao" data-track="sobre_demonstracao">
+          Veja uma demonstração real <span aria-hidden="true">↓</span>
         </a>
       </div>
       <img

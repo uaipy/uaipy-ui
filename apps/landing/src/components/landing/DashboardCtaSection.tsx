@@ -69,7 +69,7 @@ export function DashboardCtaSection() {
               href={dashboardUrl.register}
               data-track="dashboard_cadastro"
             >
-              Criar conta grátis <ArrowRight aria-hidden="true" size={18} />
+              Criar conta grátis
             </a>
             <a
               className="dashboard-cta-login"
