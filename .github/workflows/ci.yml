@@ -27,3 +27,73 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm run audit
+
+  # Deploy na Cloudflare (Worker só com arquivos estáticos), sempre depois do job de qualidade:
+  # - push na main (merge)                  → produção (`wrangler deploy`)
+  # - pull request (do próprio repositório) → preview sem afetar a produção
+  #   (`wrangler versions upload --preview-alias pr-<número>`), link no PR via "environment"
+  # Configuração em Settings > Secrets and variables > Actions:
+  #   secrets   CLOUDFLARE_API_TOKEN (permissão "Edit Cloudflare Workers"), CLOUDFLARE_ACCOUNT_ID
+  #   variables VITE_API_BASE_URL, VITE_WHATSAPP_NUMBER (opcional; públicas, vão para o bundle)
+  deploy:
+    name: Deploy ${{ matrix.app }} (${{ github.event_name == 'push' && 'produção' || 'preview' }})
+    needs: quality
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [landing, dashboard]
+    environment:
+      name: ${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-${{ matrix.app }}-${{ github.event_name == 'push' && 'production' || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+      VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER: npx --yes wrangler@4.168.0
+    steps:
+      - name: Verificar configuração da Cloudflare
+        run: |
+          missing=""
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing secret:CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing secret:CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$VITE_API_BASE_URL" ] || missing="$missing var:VITE_API_BASE_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::Configure em Settings > Secrets and variables > Actions:$missing"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @uaipy/${{ matrix.app }} build
+      - name: Deploy
+        id: deploy
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            $WRANGLER deploy | tee wrangler.log
+          else
+            $WRANGLER versions upload --preview-alias "pr-${{ github.event.pull_request.number }}" | tee wrangler.log
+          fi
+          # prefere a URL fixa do alias do PR; senão, a URL do deploy
+          url=$(grep -oE 'https://pr-[a-z0-9-]+\.[a-z0-9.-]+\.workers\.dev' wrangler.log | tail -1)
+          [ -n "$url" ] || url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' wrangler.log | tail -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### ${{ matrix.app }}: $url" >> "$GITHUB_STEP_SUMMARY"

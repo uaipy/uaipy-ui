@@ -17,21 +17,44 @@ interface DashboardLayoutProps {
   children: ReactNode
 }
 
-export function DashboardLayout({ activePage, title, description, action, badges, controls, children }: DashboardLayoutProps) {
+export function DashboardLayout({
+  activePage,
+  title,
+  description,
+  action,
+  badges,
+  controls,
+  children,
+}: DashboardLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
     <div className={`home-page dashboard-page dashboard-page-${activePage}`}>
-      <a className="home-skip" href="#dashboard-content">Pular para o conteúdo</a>
-      <HomeSidebar activePage={activePage} menuOpen={menuOpen} onCloseMenu={() => setMenuOpen(false)} />
+      <a className="home-skip" href="#dashboard-content">
+        Pular para o conteúdo
+      </a>
+      <HomeSidebar
+        activePage={activePage}
+        menuOpen={menuOpen}
+        onCloseMenu={() => setMenuOpen(false)}
+      />
       <main className="home-main">
         <header className="dashboard-page-header">
-          <Button type="button" variant="ghost" className="home-mobile-menu" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="home-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+          >
             <Menu aria-hidden="true" size={20} />
           </Button>
           <div className="dashboard-page-heading">
             <div>
-              <Typography as="h1" size="2xl">{title}</Typography>
+              <Typography as="h1" size="2xl">
+                {title}
+              </Typography>
               <p>{description}</p>
             </div>
             {action}
@@ -39,7 +62,9 @@ export function DashboardLayout({ activePage, title, description, action, badges
           {badges && <div className="dashboard-page-badges">{badges}</div>}
           {controls && <div className="dashboard-page-controls">{controls}</div>}
         </header>
-        <div id="dashboard-content" className="dashboard-page-content">{children}</div>
+        <div id="dashboard-content" className="dashboard-page-content">
+          {children}
+        </div>
       </main>
     </div>
   )

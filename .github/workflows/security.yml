@@ -10,9 +10,16 @@ on:
 permissions:
   contents: read
 
+# CodeQL e Dependency review exigem GitHub Advanced Security em repositórios privados.
+# Sem GHAS o GitHub recusa o upload e o job falha sempre, sem relação com o código.
+# Os jobs rodam quando o repositório é público ou quando a variável ENABLE_GHAS=true é
+# definida em Settings > Secrets and variables > Actions > Variables (após ativar o GHAS).
+# Enquanto isso, o `pnpm run audit` do CI continua bloqueando vulnerabilidades high/critical.
+
 jobs:
   codeql:
     name: CodeQL
+    if: ${{ !github.event.repository.private || vars.ENABLE_GHAS == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -31,7 +38,7 @@ jobs:
 
   dependency-review:
     name: Dependency review
-    if: github.event_name == 'pull_request'
+    if: ${{ github.event_name == 'pull_request' && (!github.event.repository.private || vars.ENABLE_GHAS == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

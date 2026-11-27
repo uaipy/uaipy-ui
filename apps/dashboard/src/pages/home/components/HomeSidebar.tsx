@@ -1,4 +1,11 @@
-import { ArrowLeft, ChartNoAxesCombined, Cpu, Folder, LayoutDashboard, Settings } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChartNoAxesCombined,
+  Cpu,
+  Folder,
+  LayoutDashboard,
+  Settings,
+} from 'lucide-react'
 import { Button } from '@uaipy/ui'
 import { Link } from 'react-router-dom'
 
@@ -21,10 +28,7 @@ const navigation = [
 
 export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: HomeSidebarProps) {
   return (
-    <aside
-      className={`home-sidebar ${menuOpen ? 'is-open' : ''}`}
-      aria-label="Navegação principal"
-    >
+    <aside className={`home-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Navegação principal">
       <div className="home-brand-row">
         <a href="/" aria-label="UAI.py, início" className="home-logo">
           <img src={homeLogo} alt="UAI.py" />
@@ -41,8 +45,14 @@ export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: Home
       </div>
       <nav className="home-nav" aria-label="Páginas do dashboard">
         {navigation.map(({ id, label, href, icon }) => (
-          <Link key={id} to={href} className={activePage === id ? 'active' : undefined} aria-current={activePage === id ? 'page' : undefined}>
-            <HomeIcon icon={icon} />{label}
+          <Link
+            key={id}
+            to={href}
+            className={activePage === id ? 'active' : undefined}
+            aria-current={activePage === id ? 'page' : undefined}
+          >
+            <HomeIcon icon={icon} />
+            {label}
           </Link>
         ))}
       </nav>

@@ -1,24 +1,62 @@
 import { lpAssets } from '../../assets/lp'
 
+const steps = [
+  {
+    title: 'Reaproveita a TV box',
+    text: 'O aparelho recebe um novo sistema operacional e passa a funcionar como central de dados.',
+  },
+  {
+    title: 'Conecta os sensores',
+    text: 'A arquitetura é agnóstica: chuva, umidade, temperatura e outras leituras do seu projeto.',
+  },
+  {
+    title: 'Trata e exibe os dados',
+    text: 'As leituras são processadas no próprio local e aparecem organizadas em um dashboard.',
+  },
+] as const
+
 export function PossibilitiesSection() {
   return (
-    <section className="possibilities-section lp-container">
+    <section
+      id="sobre"
+      className="possibilities-section lp-container"
+      aria-labelledby="about-title"
+      data-section="sobre"
+    >
       <div>
-        <h2>
-          EXPLORANDO
-          <br />
-          POSSIBILIDADES
+        <h2 id="about-title" className="section-title">
+          O que é a UAI.py
         </h2>
         <p>
-          A proposta da UAI.py é ser um projeto open source que facilite o desenvolvimento de
-          soluções de Internet das Coisas. Desenvolvemos uma arquitetura agnóstica que utiliza
-          equipamentos TVbox como centrais de processamento de dados locais.
+          A UAI.py é um projeto open source que facilita o desenvolvimento de soluções de Internet
+          das Coisas. Criamos uma arquitetura agnóstica que usa TV boxes como centrais de
+          processamento de dados locais.
         </p>
-        <a className="outline-action" href="#contato">
-          Saiba mais <span aria-hidden="true">→</span>
+        <ol className="how-steps" aria-label="Como funciona">
+          {steps.map(({ title, text }, index) => (
+            <li key={title}>
+              <span className="how-step-number" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span>
+                <strong>{title}</strong>
+                {text}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <a className="outline-action" href="#historia" data-track="sobre_historia">
+          Veja como o projeto começou <span aria-hidden="true">↓</span>
         </a>
       </div>
-      <img src={lpAssets.possibilities} alt="Ilustração de possibilidades de uso da UAI.py" />
+      <img
+        src={lpAssets.possibilities}
+        alt=""
+        width={380}
+        height={348}
+        loading="lazy"
+        decoding="async"
+      />
     </section>
   )
 }

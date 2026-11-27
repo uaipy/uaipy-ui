@@ -47,7 +47,12 @@ const bars = [38, 52, 46, 64, 58, 72, 66, 84, 78, 92]
 
 export function DashboardCtaSection() {
   return (
-    <section className="dashboard-cta lp-container" aria-labelledby="dashboard-cta-title">
+    <section
+      id="dashboard"
+      className="dashboard-cta lp-container"
+      aria-labelledby="dashboard-cta-title"
+      data-section="dashboard"
+    >
       <div className="dashboard-cta-card">
         <div className="dashboard-cta-copy">
           <span className="dashboard-cta-eyebrow">DASHBOARD UAI.py · GRATUITO</span>
@@ -59,10 +64,18 @@ export function DashboardCtaSection() {
             menos de um minuto e entre com um código enviado para o seu e-mail, sem senha.
           </p>
           <div className="dashboard-cta-actions">
-            <a className="yellow-action" href={dashboardUrl.register}>
+            <a
+              className="yellow-action"
+              href={dashboardUrl.register}
+              data-track="dashboard_cadastro"
+            >
               Criar conta grátis <ArrowRight aria-hidden="true" size={18} />
             </a>
-            <a className="dashboard-cta-login" href={dashboardUrl.login}>
+            <a
+              className="dashboard-cta-login"
+              href={dashboardUrl.login}
+              data-track="dashboard_login"
+            >
               <LogIn aria-hidden="true" size={18} /> Já tenho conta
             </a>
           </div>

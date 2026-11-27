@@ -5,14 +5,28 @@ import { HomePage } from '../pages/home/HomePage'
 import { NotFoundPage } from '../pages/not-found/NotFoundPage'
 import { RequireAuth } from './RequireAuth'
 
-const ProjectsPage = lazy(() => import('../pages/projects/ProjectsPage').then(module => ({ default: module.ProjectsPage })))
-const DevicesPage = lazy(() => import('../pages/devices/DevicesPage').then(module => ({ default: module.DevicesPage })))
-const ReportsPage = lazy(() => import('../pages/reports/ReportsPage').then(module => ({ default: module.ReportsPage })))
-const SettingsPage = lazy(() => import('../pages/settings/SettingsPage').then(module => ({ default: module.SettingsPage })))
+const ProjectsPage = lazy(() =>
+  import('../pages/projects/ProjectsPage').then((module) => ({ default: module.ProjectsPage })),
+)
+const DevicesPage = lazy(() =>
+  import('../pages/devices/DevicesPage').then((module) => ({ default: module.DevicesPage })),
+)
+const ReportsPage = lazy(() =>
+  import('../pages/reports/ReportsPage').then((module) => ({ default: module.ReportsPage })),
+)
+const SettingsPage = lazy(() =>
+  import('../pages/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
+)
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<div className="dashboard-loading" role="status">Carregando página…</div>}>
+    <Suspense
+      fallback={
+        <div className="dashboard-loading" role="status">
+          Carregando página…
+        </div>
+      }
+    >
       <Routes>
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />

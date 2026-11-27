@@ -9,4 +9,5 @@ codigo-direto
 .env.example
 **/node_modules
 **/dist
+**/dist-ssr
 apps/dashboard/src/types/api.gen.ts
