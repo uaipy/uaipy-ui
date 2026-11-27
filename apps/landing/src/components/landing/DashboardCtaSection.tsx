@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   BellRing,
   ChartLine,
   Cpu,
