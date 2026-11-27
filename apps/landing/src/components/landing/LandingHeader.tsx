@@ -1,6 +1,8 @@
 import { useEffect, useState, type MouseEvent } from 'react'
+import { LogIn } from 'lucide-react'
 import { lpAssets } from '../../assets/lp'
 import { SITE } from '../../content/site'
+import { dashboardUrl } from '../../lib/dashboard-url'
 
 const MOBILE_QUERY = '(max-width: 900px)'
 
@@ -77,6 +79,14 @@ export function LandingHeader() {
           data-track="menu_github"
         >
           GitHub
+        </a>
+        <a
+          className="lp-header-login"
+          href={dashboardUrl.login}
+          onClick={close}
+          data-track="menu_entrar"
+        >
+          <LogIn aria-hidden="true" size={18} /> Entrar
         </a>
         <a href="#contato" className="nav-cta" onClick={close} data-track="menu_contato">
           Fale conosco

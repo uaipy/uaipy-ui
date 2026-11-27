@@ -1,10 +1,24 @@
-import { ArrowUpRight, CalendarDays, Folder, MapPin, UserRound } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ArrowUpRight, Folder, type LucideIcon } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
-import type { HomeProject } from '../types'
 import { HomeIcon } from './HomeIcon'
 
-export function ProjectCard({ project, onSelect }: { project: HomeProject; onSelect: () => void }) {
+export interface ProjectCardMeta {
+  label: string
+  icon: LucideIcon
+  value: string
+}
+
+interface ProjectCardProps {
+  name: string
+  activity: string
+  meta: ProjectCardMeta[]
+  onSelect: () => void
+  actions?: ReactNode
+}
+
+export function ProjectCard({ name, activity, meta, onSelect, actions }: ProjectCardProps) {
   return (
     <article className="home-project-card">
       <div className="home-project-top">
@@ -12,41 +26,30 @@ export function ProjectCard({ project, onSelect }: { project: HomeProject; onSel
           <HomeIcon icon={Folder} />
         </span>
         <Typography as="h3" size="base">
-          {project.name}
+          {name}
         </Typography>
+        {actions}
         <Button
           type="button"
           className="home-project-open"
           variant="ghost"
           onClick={onSelect}
-          aria-label={`Ver leituras de ${project.name}`}
+          aria-label={`Abrir ${name}`}
         >
-          {project.activity}
+          {activity}
           <HomeIcon icon={ArrowUpRight} />
         </Button>
       </div>
       <div className="home-project-meta">
-        <div>
-          <span>LOCALIZAÇÃO</span>
-          <strong>
-            <HomeIcon icon={MapPin} />
-            {project.location}
-          </strong>
-        </div>
-        <div>
-          <span>RESPONSÁVEL</span>
-          <strong>
-            <HomeIcon icon={UserRound} />
-            {project.owner}
-          </strong>
-        </div>
-        <div>
-          <span>CRIADO EM</span>
-          <strong>
-            <HomeIcon icon={CalendarDays} />
-            {project.createdAt}
-          </strong>
-        </div>
+        {meta.map((item) => (
+          <div key={item.label}>
+            <span>{item.label}</span>
+            <strong>
+              <HomeIcon icon={item.icon} />
+              {item.value}
+            </strong>
+          </div>
+        ))}
       </div>
     </article>
   )

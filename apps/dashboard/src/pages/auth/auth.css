@@ -7,7 +7,7 @@
   min-height: 100vh;
   background: linear-gradient(212deg, #0c2083 25%, #07124b 88%);
   color: var(--auth-text);
-  font-family: Inter, Arial, sans-serif;
+  font-family: 'Inter Variable', Inter, Arial, sans-serif;
 }
 
 .auth-page *,
@@ -52,7 +52,7 @@
 .auth-aside-intro p {
   margin: 0;
   color: #fff;
-  font-family: 'Open Sans', Inter, Arial, sans-serif;
+  font-family: 'Open Sans', 'Inter Variable', Inter, Arial, sans-serif;
   font-size: 24px;
   line-height: 32px;
   letter-spacing: 1px;

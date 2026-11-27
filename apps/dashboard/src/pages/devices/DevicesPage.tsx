@@ -1,56 +1,155 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, Cpu, Plus, Search } from 'lucide-react'
-import { Button, Typography, notify } from '@uaipy/ui'
+import { useSearchParams } from 'react-router-dom'
+import { ChevronDown, Cpu, Plus, Search } from 'lucide-react'
+import { Button, notify } from '@uaipy/ui'
 
 import { DashboardLayout } from '../../components/dashboard/DashboardLayout'
 import { DashboardMetrics, type DashboardMetric } from '../../components/dashboard/DashboardMetrics'
-import { useDashboardDevices } from '../../hooks/use-dashboard-data'
-import type { HomeDevice } from '../home/types'
+import { ConfirmDialog, DashboardDialog } from '../../components/dashboard/DashboardDialog'
+import { QueryError, errorMessage } from '../../components/dashboard/QueryError'
+import { useDeviceMutations, useDevices, useProjects } from '../../hooks/use-resources'
+import { deviceStatusView, deviceTypeLabel } from '../../lib/format'
+import { periodStart, sortReadings, toCsv } from '../../lib/readings'
+import {
+  readingsService,
+  type CreateDeviceInput,
+  type Device,
+  type Project,
+} from '../../services/resources-service'
 import { DevicesTable } from './components/DevicesTable'
-
-const metrics: DashboardMetric[] = [
-  {
-    label: 'Dispositivos conectados',
-    value: '8',
-    icon: Cpu,
-    tone: 'blue',
-    status: '↑ 2',
-    statusTone: 'success',
-    detail: 'Novos dispositivos',
-  },
-  {
-    label: 'Dispositivos sem conexão',
-    value: '1',
-    icon: Cpu,
-    tone: 'red',
-    status: '⌄ Verificar',
-    statusTone: 'danger',
-    detail: 'Últimas 24h',
-  },
-  {
-    label: 'Total de dispositivos',
-    value: '9',
-    icon: Cpu,
-    tone: 'green',
-    status: 'Cadastrados',
-    statusTone: 'info',
-  },
-]
+import { DeviceDetailsDialog } from './components/DeviceDetailsDialog'
 
 export function DevicesPage() {
-  const { data = [], isLoading } = useDashboardDevices()
-  const queryClient = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const projectId = params.get('projectId') ?? ''
+  const projects = useProjects()
+  const devices = useDevices(projectId || undefined)
+  const mutations = useDeviceMutations()
   const [search, setSearch] = useState('')
-  const [project, setProject] = useState('')
-  const [createOpen, setCreateOpen] = useState(false)
-  const projects = useMemo(() => Array.from(new Set(data.map((device) => device.project))), [data])
-  const filtered = data.filter((device) => {
-    const matchesSearch = `${device.name} ${device.project} ${device.ip}`
+  const [editing, setEditing] = useState<Device | 'new' | null>(null)
+  const [viewing, setViewing] = useState<Device | null>(null)
+  const [deleting, setDeleting] = useState<Device | null>(null)
+
+  const projectList = useMemo(() => projects.data?.projects ?? [], [projects.data])
+  const projectNames = useMemo(
+    () => new Map(projectList.map((project) => [project.id, project.name])),
+    [projectList],
+  )
+  const list = devices.data ?? []
+  const term = search.toLocaleLowerCase()
+  const filtered = list.filter((device) =>
+    `${device.name} ${device.serialNumber} ${projectNames.get(device.projectId) ?? ''}`
       .toLocaleLowerCase()
-      .includes(search.toLocaleLowerCase())
-    return matchesSearch && (!project || device.project === project)
-  })
+      .includes(term),
+  )
+  const online = list.filter((device) => device.status === 'online').length
+  const metrics: DashboardMetric[] = [
+    {
+      label: 'Dispositivos conectados',
+      value: String(online),
+      icon: Cpu,
+      tone: 'blue',
+      status: deviceStatusView.online.label,
+      statusTone: 'success',
+    },
+    {
+      label: 'Dispositivos sem conexão',
+      value: String(list.length - online),
+      icon: Cpu,
+      tone: 'red',
+      status: 'Verificar',
+      statusTone: 'danger',
+    },
+    {
+      label: 'Total de dispositivos',
+      value: String(list.length),
+      icon: Cpu,
+      tone: 'green',
+      status: 'Cadastrados',
+      statusTone: 'info',
+    },
+  ]
+
+  const save = async (input: CreateDeviceInput) => {
+    try {
+      if (editing === 'new') {
+        await mutations.create.mutateAsync(input)
+        notify({ variant: 'success', title: 'Dispositivo criado', description: input.name })
+      } else if (editing) {
+        const { name, description, deviceType } = input
+        await mutations.update.mutateAsync({
+          id: editing.id,
+          input: { name, description, deviceType },
+        })
+        notify({ variant: 'success', title: 'Dispositivo atualizado', description: input.name })
+      }
+      setEditing(null)
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível salvar',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
+  }
+
+  /** CSV com as leituras dos últimos 30 dias de todos os sensores do dispositivo. */
+  const download = async (device: Device) => {
+    try {
+      const series = await readingsService.deviceSeries(device, { start: periodStart(30) })
+      const rows: (string | number)[][] = [['Sensor', 'Unidade', 'Data/hora', 'Valor']]
+      for (const item of series) {
+        for (const reading of sortReadings(item.readings)) {
+          rows.push([
+            item.actor.name,
+            item.actor.unit_of_measurement,
+            reading.timestamp,
+            reading.value,
+          ])
+        }
+      }
+      if (rows.length === 1) {
+        notify({
+          variant: 'info',
+          title: 'Sem leituras',
+          description: `${device.name} não enviou dados nos últimos 30 dias.`,
+        })
+        return
+      }
+      const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${device.serialNumber}-30d.csv`
+      link.click()
+      URL.revokeObjectURL(url)
+      notify({
+        variant: 'success',
+        title: 'Dados baixados',
+        description: `${rows.length - 1} leituras de ${device.name}.`,
+      })
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível baixar',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
+  }
+
+  const remove = async () => {
+    if (!deleting) return
+    try {
+      await mutations.remove.mutateAsync(deleting.id)
+      notify({ variant: 'success', title: 'Dispositivo excluído', description: deleting.name })
+      setDeleting(null)
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível excluir',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
+  }
 
   return (
     <DashboardLayout
@@ -61,9 +160,10 @@ export function DevicesPage() {
         <Button
           type="button"
           className="dashboard-header-action"
-          onClick={() => setCreateOpen(true)}
+          leftIcon={<Plus aria-hidden="true" size={16} />}
+          disabled={projectList.length === 0}
+          onClick={() => setEditing('new')}
         >
-          <Plus aria-hidden="true" size={16} />
           Criar dispositivo
         </Button>
       }
@@ -76,129 +176,176 @@ export function DevicesPage() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar por nome, projeto, IP..."
+                placeholder="Buscar por nome, projeto, nº de série..."
               />
             </span>
           </label>
           <label className="dashboard-field">
             Projeto
             <span className="dashboard-input-wrap">
-              <select value={project} onChange={(event) => setProject(event.target.value)}>
+              <select
+                value={projectId}
+                onChange={(event) =>
+                  setParams(event.target.value ? { projectId: event.target.value } : {})
+                }
+              >
                 <option value="">Todos os projetos</option>
-                {projects.map((item) => (
-                  <option key={item}>{item}</option>
+                {projectList.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
                 ))}
               </select>
-              <ArrowDown aria-hidden="true" size={16} />
+              <ChevronDown aria-hidden="true" size={16} />
             </span>
           </label>
         </div>
       }
     >
       <DashboardMetrics metrics={metrics} />
-      <DevicesTable devices={filtered} isLoading={isLoading} />
-      {createOpen && (
-        <CreateDeviceDialog
-          projects={projects}
-          onClose={() => setCreateOpen(false)}
-          onSave={(device) => {
-            queryClient.setQueryData<HomeDevice[]>(['dashboard', 'devices'], (current = []) => [
-              ...current,
-              device,
-            ])
-            notify({
-              variant: 'success',
-              title: 'Dispositivo criado',
-              description: `${device.name} foi adicionado ao dashboard.`,
-            })
-            setCreateOpen(false)
-          }}
+      {devices.isError ? (
+        <QueryError error={devices.error} onRetry={() => devices.refetch()} />
+      ) : (
+        <DevicesTable
+          devices={filtered}
+          projectNames={projectNames}
+          isLoading={devices.isPending}
+          emptyMessage={
+            list.length === 0
+              ? 'Nenhum dispositivo cadastrado ainda.'
+              : 'Nenhum dispositivo corresponde à busca.'
+          }
+          onView={setViewing}
+          onEdit={setEditing}
+          onDownload={download}
+          onDelete={setDeleting}
+        />
+      )}
+      {editing && (
+        <DeviceDialog
+          device={editing === 'new' ? undefined : editing}
+          projects={projectList}
+          defaultProjectId={projectId}
+          pending={mutations.create.isPending || mutations.update.isPending}
+          onClose={() => setEditing(null)}
+          onSave={save}
+        />
+      )}
+      {viewing && (
+        <DeviceDetailsDialog
+          device={viewing}
+          projectName={projectNames.get(viewing.projectId)}
+          onClose={() => setViewing(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir dispositivo"
+          description={`"${deleting.name}" e seus sensores deixarão de receber leituras. Essa ação não pode ser desfeita.`}
+          confirmLabel="Excluir dispositivo"
+          pending={mutations.remove.isPending}
+          onConfirm={remove}
+          onClose={() => setDeleting(null)}
         />
       )}
     </DashboardLayout>
   )
 }
 
-function CreateDeviceDialog({
+interface DeviceDialogProps {
+  device?: Device
+  projects: Project[]
+  defaultProjectId: string
+  pending: boolean
+  onClose: () => void
+  onSave: (input: CreateDeviceInput) => void
+}
+
+function DeviceDialog({
+  device,
   projects,
+  defaultProjectId,
+  pending,
   onClose,
   onSave,
-}: {
-  projects: string[]
-  onClose: () => void
-  onSave: (device: HomeDevice) => void
-}) {
-  const [name, setName] = useState('')
-  const [project, setProject] = useState(projects[0] ?? '')
-  const [type, setType] = useState('Gateway LoRa')
+}: DeviceDialogProps) {
+  const [name, setName] = useState(device?.name ?? '')
+  const [description, setDescription] = useState(device?.description ?? '')
+  const [deviceType, setDeviceType] = useState<Device['deviceType']>(device?.deviceType ?? 'sensor')
+  const [projectId, setProjectId] = useState(
+    device?.projectId ?? (defaultProjectId || projects[0]?.id || ''),
+  )
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSave({
-      name: name.trim(),
-      kind: type,
-      status: 'Ativo',
-      statusClass: 'active',
-      project: project || 'Sem projeto',
-      lastUpdated: 'Agora',
-      ip: 'Não configurado',
-    })
+    onSave({ name: name.trim(), description: description.trim(), deviceType, projectId })
   }
   return (
-    <div
-      className="dashboard-dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
+    <DashboardDialog
+      title={device ? 'Editar dispositivo' : 'Criar dispositivo'}
+      description={
+        device
+          ? `Nº de série ${device.serialNumber}`
+          : 'O número de série é gerado ao salvar e deve ser configurado no hardware.'
+      }
+      onClose={onClose}
     >
-      <section
-        className="dashboard-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-device-title"
-      >
-        <div className="dashboard-panel-heading">
-          <Typography as="h2" size="xl" id="create-device-title">
-            Criar dispositivo
-          </Typography>
-          <p>Adicione um dispositivo ao seu projeto.</p>
+      <form onSubmit={submit}>
+        <label>
+          Nome do dispositivo
+          <input
+            autoFocus
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Ex.: Estação do laboratório"
+          />
+        </label>
+        <label>
+          Descrição
+          <input
+            required
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Onde está instalado e o que mede"
+          />
+        </label>
+        <label>
+          Tipo de dispositivo
+          <select
+            value={deviceType}
+            onChange={(event) => setDeviceType(event.target.value as Device['deviceType'])}
+          >
+            {Object.entries(deviceTypeLabel).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Projeto
+          <select
+            required
+            disabled={!!device}
+            value={projectId}
+            onChange={(event) => setProjectId(event.target.value)}
+          >
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="dashboard-dialog-actions">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={pending}>
+            Salvar dispositivo
+          </Button>
         </div>
-        <form onSubmit={submit}>
-          <label>
-            Nome do dispositivo
-            <input
-              autoFocus
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Gateway do laboratório"
-            />
-          </label>
-          <label>
-            Tipo de dispositivo
-            <select value={type} onChange={(event) => setType(event.target.value)}>
-              <option>Gateway LoRa</option>
-              <option>CTD Local</option>
-              <option>Sensor</option>
-            </select>
-          </label>
-          <label>
-            Projeto
-            <select value={project} onChange={(event) => setProject(event.target.value)}>
-              <option value="">Sem projeto</option>
-              {projects.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <div className="dashboard-dialog-actions">
-            <Button type="button" variant="ghost" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit">Salvar dispositivo</Button>
-          </div>
-        </form>
-      </section>
-    </div>
+      </form>
+    </DashboardDialog>
   )
 }

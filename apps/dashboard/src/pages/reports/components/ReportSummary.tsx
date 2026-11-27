@@ -1,11 +1,4 @@
-const rows = [
-  ['Projeto', 'CTD Sul de Minas'],
-  ['Período', 'Últimos 30 dias'],
-  ['Sensores monitorados', '3'],
-  ['Dispositivos conectados', '8 de 9'],
-]
-
-export function ReportSummary() {
+export function ReportSummary({ rows }: { rows: [label: string, value: string][] }) {
   return (
     <aside className="dashboard-report-summary" aria-labelledby="report-summary-title">
       <h3 id="report-summary-title">Resumo de atividade</h3>

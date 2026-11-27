@@ -1,59 +1,93 @@
 import { useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { Cpu, Folder, Plus } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { CalendarDays, Cpu, Eye, Folder, Pencil, Plus, Trash2, FileText } from 'lucide-react'
 import { Button, Typography, notify } from '@uaipy/ui'
 
 import { DashboardLayout } from '../../components/dashboard/DashboardLayout'
 import { DashboardMetrics, type DashboardMetric } from '../../components/dashboard/DashboardMetrics'
-import { useDashboardProjects } from '../../hooks/use-dashboard-data'
+import { ConfirmDialog, DashboardDialog } from '../../components/dashboard/DashboardDialog'
+import { QueryError, errorMessage } from '../../components/dashboard/QueryError'
+import { useDevices, useProjectMutations, useProjects } from '../../hooks/use-resources'
+import { formatAgo, formatDate } from '../../lib/format'
+import type { CreateProjectInput, Project } from '../../services/resources-service'
 import { ProjectCard } from '../home/components/ProjectCard'
-import type { HomeProject } from '../home/types'
+import { SummaryBadges } from '../../components/dashboard/SummaryBadges'
 
-const metrics: DashboardMetric[] = [
-  {
-    label: 'Projetos ativos',
-    value: '3',
-    icon: Folder,
-    tone: 'green',
-    status: 'Estável',
-    statusTone: 'info',
-  },
-  {
-    label: 'Dispositivos conectados',
-    value: '8',
-    icon: Cpu,
-    tone: 'blue',
-    status: '↑ 2',
-    statusTone: 'success',
-    detail: 'Novos dispositivos',
-  },
-  {
-    label: 'Dispositivos sem conexão',
-    value: '1',
-    icon: Cpu,
-    tone: 'red',
-    status: '⌄ Verificar',
-    statusTone: 'danger',
-    detail: 'Últimas 24h',
-  },
-]
+const visibilityLabel: Record<Project['visibility'], string> = {
+  public: 'Público',
+  private: 'Privado',
+}
 
 export function ProjectsPage() {
-  const { data = [], isLoading } = useDashboardProjects()
-  const queryClient = useQueryClient()
-  const [createOpen, setCreateOpen] = useState(false)
+  const navigate = useNavigate()
+  const projects = useProjects()
+  const devices = useDevices()
+  const mutations = useProjectMutations()
+  const [editing, setEditing] = useState<Project | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Project | null>(null)
 
-  const createProject = (project: HomeProject) => {
-    queryClient.setQueryData<HomeProject[]>(['dashboard', 'projects'], (current = []) => [
-      ...current,
-      project,
-    ])
-    notify({
-      variant: 'success',
-      title: 'Projeto criado',
-      description: `${project.name} foi adicionado ao dashboard.`,
-    })
-    setCreateOpen(false)
+  const list = projects.data?.projects ?? []
+  const allDevices = devices.data ?? []
+  const online = allDevices.filter((device) => device.status === 'online').length
+  const metrics: DashboardMetric[] = [
+    {
+      label: 'Projetos ativos',
+      value: String(projects.data?.total ?? 0),
+      icon: Folder,
+      tone: 'green',
+      status: 'Cadastrados',
+      statusTone: 'info',
+    },
+    {
+      label: 'Dispositivos conectados',
+      value: String(online),
+      icon: Cpu,
+      tone: 'blue',
+      status: `de ${allDevices.length}`,
+      statusTone: 'success',
+    },
+    {
+      label: 'Dispositivos sem conexão',
+      value: String(allDevices.length - online),
+      icon: Cpu,
+      tone: 'red',
+      status: allDevices.length - online ? 'Verificar' : 'Tudo conectado',
+      statusTone: allDevices.length - online ? 'danger' : 'success',
+    },
+  ]
+
+  const save = async (input: CreateProjectInput) => {
+    try {
+      if (editing === 'new') {
+        await mutations.create.mutateAsync(input)
+        notify({ variant: 'success', title: 'Projeto criado', description: input.name })
+      } else if (editing) {
+        await mutations.update.mutateAsync({ id: editing.id, input })
+        notify({ variant: 'success', title: 'Projeto atualizado', description: input.name })
+      }
+      setEditing(null)
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível salvar',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
+  }
+
+  const remove = async () => {
+    if (!deleting) return
+    try {
+      await mutations.remove.mutateAsync(deleting.id)
+      notify({ variant: 'success', title: 'Projeto excluído', description: deleting.name })
+      setDeleting(null)
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível excluir',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
   }
 
   return (
@@ -62,19 +96,19 @@ export function ProjectsPage() {
       title="Projetos"
       description="Gerencie seus projetos e acompanhe os dispositivos vinculados"
       badges={
-        <div className="home-summary-badges">
-          <span className="success">3 projetos ativos</span>
-          <span className="info">8 dispositivos conectados</span>
-          <span className="warning">1 dispositivo sem conexão</span>
-        </div>
+        <SummaryBadges
+          projects={list.length}
+          online={online}
+          offline={allDevices.length - online}
+        />
       }
       action={
         <Button
           type="button"
           className="dashboard-header-action"
-          onClick={() => setCreateOpen(true)}
+          leftIcon={<Plus aria-hidden="true" size={16} />}
+          onClick={() => setEditing('new')}
         >
-          <Plus aria-hidden="true" size={16} />
           Criar projeto
         </Button>
       }
@@ -90,17 +124,56 @@ export function ProjectsPage() {
             </Typography>
             <p>Projetos recentes e informações de cadastro</p>
           </div>
-          {isLoading ? (
+          {projects.isPending ? (
             <p role="status">Carregando projetos…</p>
+          ) : projects.isError ? (
+            <QueryError error={projects.error} onRetry={() => projects.refetch()} />
+          ) : list.length === 0 ? (
+            <p className="home-filter-empty">
+              Você ainda não tem projetos. Crie o primeiro para cadastrar dispositivos.
+            </p>
           ) : (
             <div className="dashboard-project-list">
-              {data.map((project) => (
+              {list.map((project) => (
                 <ProjectCard
-                  key={project.name}
-                  project={project}
-                  onSelect={() => {
-                    window.location.href = '/relatorios'
-                  }}
+                  key={project.id}
+                  name={project.name}
+                  activity={formatAgo(project.updatedAt)}
+                  meta={[
+                    { label: 'DESCRIÇÃO', icon: FileText, value: project.description },
+                    {
+                      label: 'VISIBILIDADE',
+                      icon: Eye,
+                      value: visibilityLabel[project.visibility],
+                    },
+                    {
+                      label: 'CRIADO EM',
+                      icon: CalendarDays,
+                      value: formatDate(project.createdAt),
+                    },
+                  ]}
+                  onSelect={() => navigate(`/dispositivos?projectId=${project.id}`)}
+                  actions={
+                    <div className="dashboard-row-actions">
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        aria-label={`Editar ${project.name}`}
+                        onClick={() => setEditing(project)}
+                      >
+                        <Pencil size={18} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="small"
+                        className="dashboard-delete-action"
+                        aria-label={`Excluir ${project.name}`}
+                        onClick={() => setDeleting(project)}
+                      >
+                        <Trash2 size={18} />
+                      </Button>
+                    </div>
+                  }
                 />
               ))}
             </div>
@@ -112,92 +185,95 @@ export function ProjectsPage() {
           metrics={metrics}
         />
       </div>
-      {createOpen && (
-        <CreateProjectDialog onClose={() => setCreateOpen(false)} onSave={createProject} />
+      {editing && (
+        <ProjectDialog
+          project={editing === 'new' ? undefined : editing}
+          pending={mutations.create.isPending || mutations.update.isPending}
+          onClose={() => setEditing(null)}
+          onSave={save}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Excluir projeto"
+          description={`"${deleting.name}" será excluído. Essa ação não pode ser desfeita.`}
+          confirmLabel="Excluir projeto"
+          pending={mutations.remove.isPending}
+          onConfirm={remove}
+          onClose={() => setDeleting(null)}
+        />
       )}
     </DashboardLayout>
   )
 }
 
-function CreateProjectDialog({
+function ProjectDialog({
+  project,
+  pending,
   onClose,
   onSave,
 }: {
+  project?: Project
+  pending: boolean
   onClose: () => void
-  onSave: (project: HomeProject) => void
+  onSave: (input: CreateProjectInput) => void
 }) {
-  const [name, setName] = useState('')
-  const [location, setLocation] = useState('')
-  const [owner, setOwner] = useState('')
+  const [name, setName] = useState(project?.name ?? '')
+  const [description, setDescription] = useState(project?.description ?? '')
+  const [visibility, setVisibility] = useState<Project['visibility']>(
+    project?.visibility ?? 'private',
+  )
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    onSave({
-      name: name.trim(),
-      location: location.trim() || 'Não informado',
-      owner: owner.trim() || 'Não informado',
-      createdAt: new Intl.DateTimeFormat('pt-BR', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date()),
-      activity: 'Agora',
-    })
+    onSave({ name: name.trim(), description: description.trim(), visibility })
   }
   return (
-    <div
-      className="dashboard-dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
+    <DashboardDialog
+      title={project ? 'Editar projeto' : 'Criar projeto'}
+      description={
+        project ? 'Atualize as informações do projeto.' : 'Cadastre um novo projeto no dashboard.'
+      }
+      onClose={onClose}
     >
-      <section
-        className="dashboard-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="create-project-title"
-      >
-        <div className="dashboard-panel-heading">
-          <Typography as="h2" size="xl" id="create-project-title">
-            Criar projeto
-          </Typography>
-          <p>Cadastre um novo projeto no dashboard.</p>
+      <form onSubmit={submit}>
+        <label>
+          Nome do projeto
+          <input
+            autoFocus
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Ex.: Horta experimental"
+          />
+        </label>
+        <label>
+          Descrição
+          <input
+            required
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Objetivo e local do projeto"
+          />
+        </label>
+        <label>
+          Visibilidade
+          <select
+            value={visibility}
+            onChange={(event) => setVisibility(event.target.value as Project['visibility'])}
+          >
+            <option value="private">Privado (só você)</option>
+            <option value="public">Público (dados abertos)</option>
+          </select>
+        </label>
+        <div className="dashboard-dialog-actions">
+          <Button variant="ghost" type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={pending}>
+            Salvar projeto
+          </Button>
         </div>
-        <form onSubmit={submit}>
-          <label>
-            Nome do projeto
-            <input
-              autoFocus
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ex.: Horta experimental"
-            />
-          </label>
-          <label>
-            Localização
-            <input
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-              placeholder="Cidade · UF"
-            />
-          </label>
-          <label>
-            Responsável
-            <input
-              value={owner}
-              onChange={(event) => setOwner(event.target.value)}
-              placeholder="Nome do responsável"
-            />
-          </label>
-          <div className="dashboard-dialog-actions">
-            <Button variant="ghost" type="button" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit">Salvar projeto</Button>
-          </div>
-        </form>
-      </section>
-    </div>
+      </form>
+    </DashboardDialog>
   )
 }

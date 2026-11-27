@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Download, Eye, Pencil, Trash2 } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 import { createColumnHelper } from '@tanstack/react-table'
@@ -7,32 +7,57 @@ import {
   DashboardDataTable,
   dashboardTableFeatures,
 } from '../../../components/dashboard/DashboardDataTable'
-import type { HomeDevice } from '../../home/types'
+import { deviceStatusView, formatAgo, lastSeen } from '../../../lib/format'
+import type { Device } from '../../../services/resources-service'
 
-const column = createColumnHelper<typeof dashboardTableFeatures, HomeDevice>()
+const column = createColumnHelper<typeof dashboardTableFeatures, Device>()
 
 interface DevicesTableProps {
-  devices: HomeDevice[]
+  devices: Device[]
+  projectNames: Map<string, string>
   isLoading: boolean
+  emptyMessage: string
+  onView: (device: Device) => void
+  onEdit: (device: Device) => void
+  onDownload: (device: Device) => void
+  onDelete: (device: Device) => void
 }
 
-export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
-  const [selectedDevice, setSelectedDevice] = useState<HomeDevice | null>(null)
+export function DevicesTable({
+  devices,
+  projectNames,
+  isLoading,
+  emptyMessage,
+  onView,
+  onEdit,
+  onDownload,
+  onDelete,
+}: DevicesTableProps) {
   const columns = useMemo(
     () =>
       column.columns([
         column.accessor('name', { header: 'Nome do Dispositivo' }),
         column.accessor('status', {
           header: 'Status',
-          cell: ({ row }) => (
-            <span className={`home-device-status ${row.original.statusClass}`}>
-              <span className="home-device-dot" />
-              {row.original.status}
-            </span>
-          ),
+          cell: ({ getValue }) => {
+            const view = deviceStatusView[getValue()]
+            return (
+              <span className={`home-device-status ${view.className}`}>
+                <span className="home-device-dot" />
+                {view.label}
+              </span>
+            )
+          },
         }),
-        column.accessor('project', { header: 'Projeto' }),
-        column.accessor('lastUpdated', { header: 'Última Atualização' }),
+        column.accessor((device) => projectNames.get(device.projectId) ?? '—', {
+          id: 'project',
+          header: 'Projeto',
+        }),
+        column.accessor((device) => lastSeen(device) ?? '', {
+          id: 'lastSeenAt',
+          header: 'Última Atualização',
+          cell: ({ getValue }) => (getValue() ? formatAgo(getValue()) : 'Sem leituras'),
+        }),
         column.display({
           id: 'actions',
           header: 'Ações',
@@ -42,8 +67,8 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
               <Button
                 variant="ghost"
                 size="small"
-                aria-label={`Visualizar ${row.original.name}`}
-                onClick={() => setSelectedDevice(row.original)}
+                aria-label={`Ver sensores de ${row.original.name}`}
+                onClick={() => onView(row.original)}
               >
                 <Eye size={18} />
               </Button>
@@ -51,7 +76,7 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
                 variant="ghost"
                 size="small"
                 aria-label={`Editar ${row.original.name}`}
-                onClick={() => setSelectedDevice(row.original)}
+                onClick={() => onEdit(row.original)}
               >
                 <Pencil size={18} />
               </Button>
@@ -59,7 +84,7 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
                 variant="ghost"
                 size="small"
                 aria-label={`Baixar dados de ${row.original.name}`}
-                onClick={() => setSelectedDevice(row.original)}
+                onClick={() => onDownload(row.original)}
               >
                 <Download size={18} />
               </Button>
@@ -68,7 +93,7 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
                 size="small"
                 className="dashboard-delete-action"
                 aria-label={`Excluir ${row.original.name}`}
-                onClick={() => setSelectedDevice(row.original)}
+                onClick={() => onDelete(row.original)}
               >
                 <Trash2 size={18} />
               </Button>
@@ -76,7 +101,7 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
           ),
         }),
       ]),
-    [],
+    [projectNames, onView, onEdit, onDownload, onDelete],
   )
   return (
     <section
@@ -97,52 +122,8 @@ export function DevicesTable({ devices, isLoading }: DevicesTableProps) {
           columns={columns}
           data={devices}
           caption="Dispositivos cadastrados, status, projeto, atualização e ações"
-          emptyMessage="Nenhum dispositivo corresponde à busca."
+          emptyMessage={emptyMessage}
         />
-      )}
-      {selectedDevice && (
-        <div
-          className="dashboard-dialog-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelectedDevice(null)
-          }}
-        >
-          <section
-            className="dashboard-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="device-details-title"
-          >
-            <div className="dashboard-panel-heading">
-              <Typography as="h2" size="xl" id="device-details-title">
-                {selectedDevice.name}
-              </Typography>
-              <p>Detalhes do dispositivo</p>
-            </div>
-            <dl className="dashboard-device-detail">
-              <div>
-                <dt>Status</dt>
-                <dd>{selectedDevice.status}</dd>
-              </div>
-              <div>
-                <dt>Projeto</dt>
-                <dd>{selectedDevice.project}</dd>
-              </div>
-              <div>
-                <dt>IP</dt>
-                <dd>{selectedDevice.ip}</dd>
-              </div>
-              <div>
-                <dt>Última atualização</dt>
-                <dd>{selectedDevice.lastUpdated}</dd>
-              </div>
-            </dl>
-            <Button type="button" variant="ghost" onClick={() => setSelectedDevice(null)}>
-              Fechar
-            </Button>
-          </section>
-        </div>
       )}
     </section>
   )

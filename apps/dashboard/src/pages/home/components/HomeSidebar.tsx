@@ -1,6 +1,6 @@
 import {
+  ArrowLeft,
   ChartNoAxesCombined,
-  ChevronLeft,
   Cpu,
   Folder,
   LayoutDashboard,
@@ -40,7 +40,7 @@ export function HomeSidebar({ menuOpen, onCloseMenu, activePage = 'home' }: Home
           variant="ghost"
           onClick={onCloseMenu}
         >
-          <HomeIcon icon={ChevronLeft} />
+          <ArrowLeft aria-hidden="true" size={20} />
         </Button>
       </div>
       <nav className="home-nav" aria-label="Páginas do dashboard">

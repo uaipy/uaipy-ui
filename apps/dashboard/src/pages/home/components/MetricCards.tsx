@@ -1,13 +1,16 @@
-import { ArrowUp, CircleAlert, CircleCheck, Cpu, Ellipsis, Folder } from 'lucide-react'
+import { CircleAlert, CircleCheck, Cpu, Ellipsis, Folder } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
 import { HomeIcon } from './HomeIcon'
 
 interface MetricCardsProps {
+  projects: number
+  online: number
+  offline: number
   onCheckConnection: () => void
 }
 
-export function MetricCards({ onCheckConnection }: MetricCardsProps) {
+export function MetricCards({ projects, online, offline, onCheckConnection }: MetricCardsProps) {
   return (
     <section className="home-metrics" aria-label="Indicadores gerais">
       <article className="home-metric">
@@ -20,11 +23,11 @@ export function MetricCards({ onCheckConnection }: MetricCardsProps) {
           </Typography>
           <Ellipsis aria-hidden="true" className="home-metric-more" />
         </div>
-        <strong>3</strong>
+        <strong>{projects}</strong>
         <div className="home-metric-bottom">
           <span className="info">
             <CircleCheck aria-hidden="true" size={12} />
-            Estável
+            Cadastrados
           </span>
         </div>
       </article>
@@ -39,12 +42,13 @@ export function MetricCards({ onCheckConnection }: MetricCardsProps) {
           </Typography>
           <Ellipsis aria-hidden="true" className="home-metric-more" />
         </div>
-        <strong>8</strong>
+        <strong>{online}</strong>
         <div className="home-metric-bottom">
           <span className="success">
-            <ArrowUp aria-hidden="true" size={12} />2
+            <CircleCheck aria-hidden="true" size={12} />
+            Online
           </span>
-          <span>Novos dispositivos</span>
+          <span>de {online + offline} dispositivos</span>
         </div>
       </article>
 
@@ -58,18 +62,25 @@ export function MetricCards({ onCheckConnection }: MetricCardsProps) {
           </Typography>
           <Ellipsis aria-hidden="true" className="home-metric-more" />
         </div>
-        <strong>1</strong>
+        <strong>{offline}</strong>
         <div className="home-metric-bottom">
-          <Button
-            type="button"
-            className="danger"
-            variant="destructive"
-            onClick={onCheckConnection}
-          >
-            <CircleAlert aria-hidden="true" size={12} />
-            Verificar
-          </Button>
-          <span>Últimas 24h</span>
+          {offline > 0 ? (
+            <Button
+              type="button"
+              className="danger"
+              variant="destructive"
+              onClick={onCheckConnection}
+            >
+              <CircleAlert aria-hidden="true" size={12} />
+              Verificar
+            </Button>
+          ) : (
+            <span className="success">
+              <CircleCheck aria-hidden="true" size={12} />
+              Tudo conectado
+            </span>
+          )}
+          <span>Offline ou com erro</span>
         </div>
       </article>
     </section>

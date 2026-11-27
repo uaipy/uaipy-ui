@@ -1,10 +1,24 @@
-import { Activity, Ellipsis, Folder, MapPin } from 'lucide-react'
+import { CalendarDays, Ellipsis, Folder, Hash } from 'lucide-react'
 import { Button, Typography } from '@uaipy/ui'
 
-import type { HomeDevice } from '../types'
+import {
+  deviceStatusView,
+  deviceTypeLabel,
+  formatDate,
+  formatRelative,
+  lastSeen,
+} from '../../../lib/format'
+import type { Device } from '../../../services/resources-service'
 import { HomeIcon } from './HomeIcon'
 
-export function DeviceCard({ device, onDetails }: { device: HomeDevice; onDetails: () => void }) {
+interface DeviceCardProps {
+  device: Device
+  projectName?: string
+  onDetails: () => void
+}
+
+export function DeviceCard({ device, projectName, onDetails }: DeviceCardProps) {
+  const status = deviceStatusView[device.status]
   return (
     <article className="home-device-card">
       <div className="home-device-heading">
@@ -12,11 +26,11 @@ export function DeviceCard({ device, onDetails }: { device: HomeDevice; onDetail
           <Typography as="h3" size="base">
             {device.name}
           </Typography>
-          <p>{device.kind}</p>
+          <p>{deviceTypeLabel[device.deviceType]}</p>
         </div>
-        <span className={`home-device-status ${device.statusClass}`}>
+        <span className={`home-device-status ${status.className}`}>
           <span aria-hidden="true" className="home-device-dot" />
-          {device.status}
+          {status.label}
         </span>
       </div>
       <dl className="home-device-facts">
@@ -25,25 +39,29 @@ export function DeviceCard({ device, onDetails }: { device: HomeDevice; onDetail
             <HomeIcon icon={Folder} />
             Projeto
           </dt>
-          <dd>CTD Sul de Minas</dd>
+          <dd>{projectName ?? '—'}</dd>
         </div>
         <div>
           <dt>
-            <HomeIcon icon={MapPin} />
-            Localização
+            <HomeIcon icon={Hash} />
+            Nº de série
           </dt>
-          <dd>Uberlândia-MG</dd>
+          <dd>{device.serialNumber}</dd>
         </div>
         <div>
           <dt>
-            <HomeIcon icon={Activity} />
-            Sensores ativos
+            <HomeIcon icon={CalendarDays} />
+            Criado em
           </dt>
-          <dd>4/6</dd>
+          <dd>{formatDate(device.createdAt)}</dd>
         </div>
       </dl>
       <div className="home-device-footer">
-        <span>Atualizado há 3 min</span>
+        <span>
+          {lastSeen(device)
+            ? `Atualizado ${formatRelative(lastSeen(device)!)}`
+            : 'Aguardando primeira leitura'}
+        </span>
         <Button
           variant="ghost"
           size="small"

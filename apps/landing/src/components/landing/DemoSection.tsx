@@ -1,89 +1,77 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react'
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ChartColumn,
+  ChartLine,
+  Cpu,
+  Folder,
+  Inbox,
+  Radio,
+  Tag,
+} from 'lucide-react'
+import type { PublicActor } from '../../entities/public-data'
+import { usePublicData } from '../../hooks/use-public-data'
+import {
+  formatNumber,
+  formatRelative,
+  readingStats,
+  sampleProjects,
+  selectableDevices,
+  withUnit,
+} from '../../lib/readings'
+import type { DemoChartVariant, DemoSeries } from './DemoChart'
 
-/* ícones em traço (estilo Lucide, licença ISC) */
-function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  )
-}
+const DemoChart = lazy(() =>
+  import('./DemoChart').then((module) => ({ default: module.DemoChart })),
+)
 
-const icons = {
-  folder: (
-    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-  ),
-  pin: (
-    <>
-      <path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0" />
-      <circle cx="12" cy="10" r="3" />
-    </>
-  ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="5" />
-      <path d="M20 21a8 8 0 0 0-16 0" />
-    </>
-  ),
-  calendar: (
-    <>
-      <rect width="18" height="18" x="3" y="4" rx="2" />
-      <path d="M16 2v4M8 2v4M3 10h18" />
-    </>
-  ),
-  chip: (
-    <>
-      <rect width="16" height="16" x="4" y="4" rx="2" />
-      <rect width="6" height="6" x="9" y="9" rx="1" />
-      <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
-    </>
-  ),
-  thermometer: <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />,
-  up: <path d="m18 15-6-6-6 6" />,
-}
+/** Cor fixa por posição do sensor no dispositivo (a mesma no gráfico e na lista). */
+const palette = ['#4887f6', '#59c3cf', '#e2635e', '#f5a623', '#0c9d61', '#9b6bff']
 
-/* leituras demonstrativas (°C) distribuídas das 09:00 às 13:30 */
-const readings = [
-  5.5, 6, 6.8, 7.5, 8.6, 9.6, 8.6, 8.8, 10.2, 11, 11.3, 11, 10.5, 10, 9.8, 10.1, 10.6, 11.4, 12.1,
-  12, 12.6, 13.1, 13.4, 14, 14.6, 15.2, 15.7, 16.3, 16.6, 17.4, 17.6, 18.5, 19.3, 19.8, 19.5, 21.6,
-  22.6, 22.8,
-]
-const Y_MAX = 40
-const yTicks = [40, 30, 20, 10, 0]
-const xTicks = [
-  '09:00',
-  '09:30',
-  '10:00',
-  '10:30',
-  '11:00',
-  '11:30',
-  '12:00',
-  '12:30',
-  '13:00',
-  '13:30',
-]
-
-function buildPaths() {
-  const step = 100 / (readings.length - 1)
-  const points = readings.map(
-    (v, i) => `${(i * step).toFixed(2)},${(100 - (v / Y_MAX) * 100).toFixed(2)}`,
-  )
-  const line = `M${points.join(' L')}`
-  return { line, area: `${line} L100,100 L0,100 Z` }
-}
-const chart = buildPaths()
+const deviceTypeLabel = { sensor: 'Sensor', actuator: 'Atuador', gateway: 'Gateway' } as const
+const statusLabel = { online: 'Online', offline: 'Sem conexão', error: 'Com erro' } as const
+const trend = {
+  up: { label: 'Aumento', icon: ArrowUp },
+  down: { label: 'Queda', icon: ArrowDown },
+  stable: { label: 'Estável', icon: ArrowRight },
+} as const
 
 export function DemoSection() {
+  const { data, error, isLoading } = usePublicData()
+  const liveOptions = useMemo(() => selectableDevices(data?.projects ?? []), [data])
+  const isSample = liveOptions.length === 0
+  const options = useMemo(
+    () => (isSample ? selectableDevices(sampleProjects()) : liveOptions),
+    [isSample, liveOptions],
+  )
+  const [deviceId, setDeviceId] = useState('')
+  const [actorId, setActorId] = useState('')
+  const [variant, setVariant] = useState<DemoChartVariant>('line')
+
+  const selected = options.find((option) => option.device.deviceId === deviceId) ?? options[0]
+  const actors = selected.device.actors.filter((actor) => actor.data.length > 0)
+  const actor = actors.find((item) => item.actorId === actorId) ?? actors[0]
+  // Sensores agrupados por unidade: o gráfico mostra uma unidade por vez (altura fixa).
+  const groups = new Map<string, DemoSeries[]>()
+  actors.forEach((item, index) => {
+    const list = groups.get(item.unitOfMeasurement) ?? []
+    list.push({ actor: item, color: palette[index % palette.length] })
+    groups.set(item.unitOfMeasurement, list)
+  })
+  const unit = actor.unitOfMeasurement
+  const unitSeries = groups.get(unit) ?? []
+  const colorOf = (id: string) =>
+    palette[
+      Math.max(
+        0,
+        actors.findIndex((item) => item.actorId === id),
+      ) % palette.length
+    ]
+  const stats = readingStats(actor.data)
+  const Trend = stats ? trend[stats.trend].icon : ArrowRight
+
   return (
     <section
       id="demonstracao"
@@ -96,120 +84,220 @@ export function DemoSection() {
           Demonstração
         </h2>
         <p>
-          Veja como as leituras de um sensor chegam ao <strong>dashboard</strong> da UAI.py: já
-          tratadas, com histórico do dia e resumo de mínima, média e máxima.
+          Veja como as leituras dos sensores chegam ao <strong>dashboard</strong> da UAI.py: já
+          tratadas, com histórico recente e resumo de mínima, média e máxima.
         </p>
-        <span className="demo-note">Dados ilustrativos</span>
       </header>
-
-      <div className="demo-panel">
-        <article className="project-card">
-          <div className="project-heading">
-            <span className="demo-icon">
-              <Icon>{icons.folder}</Icon>
-            </span>
-            <strong>Projeto Demonstração</strong>
-          </div>
-          <dl className="project-meta">
-            <div>
-              <dt>Localização</dt>
-              <dd>
-                <Icon size={13}>{icons.pin}</Icon> Uberlândia · MG
-              </dd>
-            </div>
-            <div>
-              <dt>Responsável</dt>
-              <dd>
-                <Icon size={13}>{icons.user}</Icon> Ana Clara Custodio
-              </dd>
-            </div>
-            <div>
-              <dt>Criado em</dt>
-              <dd>
-                <Icon size={13}>{icons.calendar}</Icon> 01 jun 2026
-              </dd>
-            </div>
-          </dl>
-        </article>
-
-        <article className="temperature-card" aria-label="Leitura atual de temperatura">
-          <div className="temperature-heading">
-            <span className="demo-icon">
-              <Icon>{icons.chip}</Icon>
-            </span>
-            <strong>Temperatura</strong>
-            <span className="temperature-menu" aria-hidden="true">
-              ···
-            </span>
-          </div>
-          <p className="temperature-value">
-            22<small>°C</small>
-          </p>
-          <div className="temperature-foot">
-            <span className="demo-pill is-up">
-              <Icon size={12}>{icons.up}</Icon> Aumento
-            </span>
-            <small>Atualizado há 3 min</small>
-          </div>
-        </article>
-
-        <figure className="chart-card">
-          <figcaption>Temperatura ao longo do dia (°C)</figcaption>
-          <div className="chart-body">
-            <div className="chart-y" aria-hidden="true">
-              {yTicks.map((t) => (
-                <span key={t}>{t}°C</span>
+      <div className="demo-panel" aria-busy={isLoading}>
+        <div className="demo-toolbar">
+          <label>
+            Dispositivo público
+            <select
+              value={selected.device.deviceId}
+              onChange={(event) => {
+                setDeviceId(event.target.value)
+                setActorId('')
+              }}
+            >
+              {options.map(({ project, device }) => (
+                <option key={device.deviceId} value={device.deviceId}>
+                  {project.projectName} · {device.deviceName}
+                </option>
               ))}
+            </select>
+          </label>
+          <span className={`demo-source${isSample ? ' is-sample' : ''}`} role="status">
+            {isLoading
+              ? 'Carregando dados públicos…'
+              : isSample
+                ? error
+                  ? 'API indisponível · dados de exemplo'
+                  : 'Dados de exemplo · nenhum projeto público com leituras ainda'
+                : 'Dados reais da API UAI.py'}
+          </span>
+        </div>
+
+        <div className="demo-top">
+          <article className="demo-project">
+            <div className="demo-project-head">
+              <span className="demo-icon">
+                <Folder size={18} aria-hidden="true" />
+              </span>
+              <h3>{selected.project.projectName}</h3>
             </div>
-            <div className="chart-plot">
-              <svg
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label="Gráfico de área: a temperatura sobe de 5,5 °C às 09:00 para 22,8 °C às 13:30"
+            <dl className="demo-project-meta">
+              <div>
+                <dt>DISPOSITIVO</dt>
+                <dd>
+                  <Cpu size={14} aria-hidden="true" />
+                  {selected.device.deviceName}
+                </dd>
+              </div>
+              <div>
+                <dt>TIPO</dt>
+                <dd>
+                  <Tag size={14} aria-hidden="true" />
+                  {deviceTypeLabel[selected.device.deviceType]}
+                </dd>
+              </div>
+              <div>
+                <dt>STATUS</dt>
+                <dd>
+                  <Radio size={14} aria-hidden="true" />
+                  {statusLabel[selected.device.status]}
+                </dd>
+              </div>
+            </dl>
+          </article>
+
+          {stats && (
+            <article className="demo-metric">
+              <div className="demo-metric-head">
+                <span className="demo-icon">
+                  <Cpu size={18} aria-hidden="true" />
+                </span>
+                <h3>{actor.actorName}</h3>
+                <span className="demo-metric-more" aria-hidden="true">
+                  . . .
+                </span>
+              </div>
+              <div className="demo-metric-body">
+                <p className="demo-metric-value">
+                  <strong>{formatNumber(stats.last)}</strong>
+                  <span>{actor.unitOfMeasurement}</span>
+                </p>
+                <p className="demo-metric-foot">
+                  <span className={`demo-pill trend-${stats.trend}`}>
+                    <Trend size={14} aria-hidden="true" />
+                    {trend[stats.trend].label}
+                  </span>
+                  <span>Atualizado {formatRelative(stats.updatedAt)}</span>
+                </p>
+              </div>
+            </article>
+          )}
+        </div>
+
+        <figure className="demo-chart">
+          <figcaption className="demo-chart-head">
+            <span>
+              {unitSeries.length > 1 ? `${unitSeries.length} sensores em ${unit}` : actor.actorName}{' '}
+              · últimas {actor.data.length} leituras
+            </span>
+            <span className="chart-variant-toggle" role="group" aria-label="Tipo de gráfico">
+              <button
+                type="button"
+                aria-pressed={variant === 'line'}
+                onClick={() => setVariant('line')}
               >
-                <path className="chart-area" d={chart.area} />
-                <path className="chart-stroke" d={chart.line} />
-              </svg>
-            </div>
-            <div className="chart-x" aria-hidden="true">
-              {xTicks.map((t) => (
-                <span key={t}>{t}</span>
+                <ChartLine aria-hidden="true" size={16} />
+                Linha
+              </button>
+              <button
+                type="button"
+                aria-pressed={variant === 'bar'}
+                onClick={() => setVariant('bar')}
+              >
+                <ChartColumn aria-hidden="true" size={16} />
+                Barras
+              </button>
+            </span>
+          </figcaption>
+          {groups.size > 1 && (
+            <div className="demo-unit-tabs" role="tablist" aria-label="Unidade de medida">
+              {Array.from(groups.entries()).map(([groupUnit, list]) => (
+                <button
+                  key={groupUnit}
+                  type="button"
+                  role="tab"
+                  aria-selected={groupUnit === unit}
+                  onClick={() => setActorId(list[0].actor.actorId)}
+                >
+                  {list.length <= 2
+                    ? list.map((item) => item.actor.actorName).join(' e ')
+                    : `${list.length} sensores`}
+                  <span>{groupUnit}</span>
+                </button>
               ))}
             </div>
-          </div>
+          )}
+          <Suspense fallback={<div className="demo-chart-canvas" role="status" />}>
+            <DemoChart
+              series={unitSeries}
+              unit={unit}
+              variant={variant}
+              highlightId={actor.actorId}
+            />
+          </Suspense>
         </figure>
 
-        <article className="sensor-row" aria-label="Resumo do sensor de temperatura">
-          <div className="sensor-id">
-            <span className="demo-icon">
-              <Icon>{icons.thermometer}</Icon>
-            </span>
-            <span>
-              <strong>Temperatura</strong>
-              <small>Sensor #temperatura · °C</small>
-            </span>
-          </div>
-          <p className="sensor-now">22°C</p>
-          <dl className="sensor-stats">
-            <div>
-              <dt>Mín</dt>
-              <dd>5.2 °C</dd>
-            </div>
-            <div>
-              <dt>Média</dt>
-              <dd>16.9 °C</dd>
-            </div>
-            <div>
-              <dt>Máx</dt>
-              <dd>28.6 °C</dd>
-            </div>
-          </dl>
-          <span className="demo-pill is-ok">
-            <i aria-hidden="true" /> Normal
-          </span>
-        </article>
+        <div className="demo-sensors" aria-label={`${actors.length} sensores do dispositivo`}>
+          {actors.map((item) => (
+            <SensorRow
+              key={item.actorId}
+              actor={item}
+              color={colorOf(item.actorId)}
+              selected={item.actorId === actor.actorId}
+              onSelect={() => setActorId(item.actorId)}
+            />
+          ))}
+        </div>
       </div>
     </section>
+  )
+}
+
+function SensorRow({
+  actor,
+  color,
+  selected,
+  onSelect,
+}: {
+  actor: PublicActor
+  color: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  const stats = readingStats(actor.data)
+  if (!stats) return null
+  const unit = actor.unitOfMeasurement
+  return (
+    <button
+      type="button"
+      className={`demo-sensor${selected ? ' is-selected' : ''}`}
+      style={{ '--sensor-color': color } as CSSProperties}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
+      <span className="demo-sensor-name">
+        <span className="demo-icon is-small">
+          <Inbox size={18} aria-hidden="true" />
+        </span>
+        <span>
+          <strong>{actor.actorName}</strong>
+          <small>
+            Sensor #{actor.actorName.toLowerCase().replace(/\s+/g, '-')} · {unit}
+          </small>
+        </span>
+      </span>
+      <span className="demo-sensor-values">
+        <strong>{withUnit(stats.last, unit)}</strong>
+        <span className="demo-sensor-stats">
+          <span>
+            <small>MÍN</small>
+            {withUnit(stats.min, unit)}
+          </span>
+          <span>
+            <small>MÉDIA</small>
+            {withUnit(stats.avg, unit)}
+          </span>
+          <span>
+            <small>MAX</small>
+            {withUnit(stats.max, unit)}
+          </span>
+        </span>
+      </span>
+      <span className={`demo-pill has-dot trend-${stats.trend}`}>{trend[stats.trend].label}</span>
+    </button>
   )
 }

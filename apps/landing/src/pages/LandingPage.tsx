@@ -3,6 +3,7 @@ import { useApiStatus } from '../hooks/use-api-status'
 import { trackCtaClicks } from '../lib/analytics'
 import { ApplicationsSection } from '../components/landing/ApplicationsSection'
 import { ContactSection } from '../components/landing/ContactSection'
+import { DashboardCtaSection } from '../components/landing/DashboardCtaSection'
 import { DemoSection } from '../components/landing/DemoSection'
 import { EventsSection } from '../components/landing/EventsSection'
 import { FaqSection } from '../components/landing/FaqSection'
@@ -25,7 +26,7 @@ export function LandingPage() {
   useEffect(() => trackCtaClicks(), [])
 
   /* Jornada: proposta de valor → credibilidade → o que é e como funciona → origem →
-     aplicações → prova visual (demo) → prova social (eventos) → código aberto →
+     aplicações → prova visual (demo com dados reais) → convite ao dashboard → prova social (eventos) → código aberto →
      objeções (FAQ) → conversão (contato). */
   return (
     <div className="lp-page">
@@ -40,6 +41,7 @@ export function LandingPage() {
         <StorySection />
         <ApplicationsSection />
         <DemoSection />
+        <DashboardCtaSection />
         <EventsSection />
         <RepositoryBanner />
         <FaqSection />
