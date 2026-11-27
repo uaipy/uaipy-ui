@@ -5,7 +5,10 @@ import { sessionStore } from '../lib/session'
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '')
 
-if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL não configurada')
+function requireBaseUrl() {
+  if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL não configurada')
+  return apiBaseUrl
+}
 
 /** Erro único para as respostas de falha da API. */
 export class ApiError extends Error {
@@ -46,6 +49,7 @@ function asString(value: unknown) {
 
 const authMiddleware: Middleware = {
   onRequest({ request }) {
+    requireBaseUrl()
     const token = sessionStore.get()?.token
     if (token) request.headers.set('Authorization', `Bearer ${token}`)
     return request
@@ -76,7 +80,8 @@ export async function unwrap<T>(
 }
 
 export async function getApiRoot(): Promise<ApiRootEntity> {
-  const response = await fetch(`${apiBaseUrl}/`, {
+  const baseUrl = requireBaseUrl()
+  const response = await fetch(`${baseUrl}/`, {
     headers: { Accept: 'text/html, application/json' },
   })
   const body = await response.text()
@@ -84,7 +89,7 @@ export async function getApiRoot(): Promise<ApiRootEntity> {
   if (!response.ok) throw new Error(`API respondeu com HTTP ${response.status}`)
 
   return {
-    url: `${apiBaseUrl}/`,
+    url: `${baseUrl}/`,
     ok: response.ok,
     status: response.status,
     contentType: response.headers.get('content-type') ?? 'unknown',
