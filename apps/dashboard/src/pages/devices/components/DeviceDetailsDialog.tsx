@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react'
-import { Trash2 } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { Button, notify } from '@uaipy/ui'
 
 import { DashboardDialog } from '../../../components/dashboard/DashboardDialog'
 import { errorMessage } from '../../../components/dashboard/QueryError'
 import { useActorMutations, useActors } from '../../../hooks/use-resources'
 import { deviceStatusView, deviceTypeLabel, formatRelative, lastSeen } from '../../../lib/format'
+import { groupActors, type ActorGroup } from '../../../lib/merge-actors'
+import { sensorInfo } from '../../../lib/sensor-labels'
 import type { Actor, Device } from '../../../services/resources-service'
 
 function rangeLabel(range: Actor['alert']) {
@@ -24,10 +26,31 @@ export function DeviceDetailsDialog({
   const actors = useActors(device.id)
   const mutations = useActorMutations(device.id)
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState('')
+  // Duplicados (mesmo nome) aparecem como um sensor só; editar/remover vale para todos.
+  const groups = useMemo(() => groupActors(actors.data ?? []), [actors.data])
 
-  const removeActor = async (actor: Actor) => {
+  const saveUnit = async ({ actor, ids }: ActorGroup, unit: string) => {
     try {
-      await mutations.remove.mutateAsync(actor.id)
+      await mutations.update.mutateAsync({ ids, input: { unit_of_measurement: unit } })
+      notify({
+        variant: 'success',
+        title: 'Unidade atualizada',
+        description: `${actor.name}: ${unit}`,
+      })
+      setEditing('')
+    } catch (error) {
+      notify({
+        variant: 'danger',
+        title: 'Não foi possível salvar',
+        description: errorMessage(error, 'Tente novamente.'),
+      })
+    }
+  }
+
+  const removeActor = async ({ actor, ids }: ActorGroup) => {
+    try {
+      await mutations.remove.mutateAsync(ids)
       notify({ variant: 'success', title: 'Sensor removido', description: actor.name })
     } catch (error) {
       notify({
@@ -70,33 +93,61 @@ export function DeviceDetailsDialog({
           <p role="status">Carregando sensores…</p>
         ) : actors.isError ? (
           <p role="alert">{errorMessage(actors.error, 'Erro ao carregar sensores.')}</p>
-        ) : actors.data.length === 0 ? (
+        ) : groups.length === 0 ? (
           <p>
             Nenhum sensor ainda. Os sensores são criados automaticamente na primeira leitura enviada
             pelo hardware (pelo nome em actor_name), ou você pode cadastrá-los aqui.
           </p>
         ) : (
           <ul>
-            {actors.data.map((actor) => (
-              <li key={actor.id}>
-                <span>
-                  <strong>{actor.name}</strong> · {actor.unit_of_measurement}
-                </span>
-                <span>
-                  Alerta: {rangeLabel(actor.alert)} · Saudável: {rangeLabel(actor.health)}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="small"
-                  className="dashboard-delete-action"
-                  aria-label={`Remover ${actor.name}`}
-                  disabled={mutations.remove.isPending}
-                  onClick={() => removeActor(actor)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </li>
-            ))}
+            {groups.map((group) => {
+              const { actor, ids } = group
+              const info = sensorInfo(actor.name)
+              return (
+                <li key={actor.id} className={editing === actor.id ? 'is-editing' : undefined}>
+                  <span>
+                    <strong>{info.label}</strong>
+                    {info.label !== actor.name && <code>{actor.name}</code>} ·{' '}
+                    {actor.unit_of_measurement}
+                  </span>
+                  <span>
+                    Alerta: {rangeLabel(actor.alert)} · Saudável: {rangeLabel(actor.health)}
+                    {ids.length > 1 && ` · ${ids.length} registros mesclados`}
+                  </span>
+                  <span className="dashboard-actor-actions">
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      aria-label={`Editar unidade de ${info.label}`}
+                      aria-expanded={editing === actor.id}
+                      onClick={() => setEditing(editing === actor.id ? '' : actor.id)}
+                    >
+                      <Pencil size={16} />
+                      <span>Editar</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      className="dashboard-delete-action"
+                      aria-label={`Remover ${info.label}`}
+                      disabled={mutations.remove.isPending}
+                      onClick={() => removeActor(group)}
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  </span>
+                  {editing === actor.id && (
+                    <UnitForm
+                      sensor={info.label}
+                      unit={actor.unit_of_measurement}
+                      pending={mutations.update.isPending}
+                      onCancel={() => setEditing('')}
+                      onSave={(unit) => saveUnit(group, unit)}
+                    />
+                  )}
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
@@ -129,6 +180,89 @@ export function DeviceDetailsDialog({
         </div>
       )}
     </DashboardDialog>
+  )
+}
+
+const unitSuggestions = [
+  '°C',
+  '%',
+  'hPa',
+  'ppm',
+  'ppb',
+  'mm',
+  'lux',
+  'm/s',
+  'km/h',
+  '°',
+  'dB',
+  'V',
+  'A',
+  'W',
+  'kWh',
+  'µg/m³',
+]
+
+/** Edição da unidade de medida de um sensor (vale para leituras novas e antigas). */
+function UnitForm({
+  sensor,
+  unit,
+  pending,
+  onCancel,
+  onSave,
+}: {
+  sensor: string
+  unit: string
+  pending: boolean
+  onCancel: () => void
+  onSave: (unit: string) => void
+}) {
+  const [value, setValue] = useState(unit)
+  const trimmed = value.trim()
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (trimmed && trimmed !== unit) onSave(trimmed)
+  }
+  return (
+    <form className="dashboard-unit-form" onSubmit={submit} aria-label={`Unidade de ${sensor}`}>
+      <label>
+        Unidade de medida
+        <input
+          autoFocus
+          required
+          maxLength={20}
+          list="unit-suggestions"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="Ex.: %"
+        />
+        <datalist id="unit-suggestions">
+          {unitSuggestions.map((option) => (
+            <option key={option} value={option} />
+          ))}
+        </datalist>
+      </label>
+      <div className="dashboard-unit-chips" role="group" aria-label="Unidades comuns">
+        {unitSuggestions.slice(0, 8).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={trimmed === option}
+            onClick={() => setValue(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      <p>A unidade editada aqui não é sobrescrita pelas próximas leituras do dispositivo.</p>
+      <div className="dashboard-dialog-actions">
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" loading={pending} disabled={!trimmed || trimmed === unit}>
+          Salvar unidade
+        </Button>
+      </div>
+    </form>
   )
 }
 

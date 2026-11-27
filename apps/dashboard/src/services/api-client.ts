@@ -66,7 +66,8 @@ const authMiddleware: Middleware = {
 // fetch resolvido a cada chamada (permite stub em testes).
 export const api = createClient<paths>({
   baseUrl: apiBaseUrl,
-  fetch: (request) => globalThis.fetch(request),
+  // no-store: o navegador nunca responde do cache HTTP, cada refetch vai à API.
+  fetch: (request) => globalThis.fetch(request, { cache: 'no-store' }),
 })
 api.use(authMiddleware)
 

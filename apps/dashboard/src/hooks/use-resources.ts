@@ -8,9 +8,13 @@ import {
   type CreateActorInput,
   type CreateDeviceInput,
   type CreateProjectInput,
+  type UpdateActorInput,
   type UpdateDeviceInput,
   type UpdateProjectInput,
 } from '../services/resources-service'
+
+/** Intervalo das telas "ao vivo" (dados públicos). */
+export const LIVE_REFETCH_MS = 5_000
 
 export const resourceKeys = {
   projects: ['projects'] as const,
@@ -39,8 +43,9 @@ export function usePublicProjects() {
   return useQuery({
     queryKey: ['public-projects'],
     queryFn: () => publicDataService.list(),
-    // Os dispositivos enviam a cada ~10 s: o painel acompanha quase em tempo real.
-    refetchInterval: 10_000,
+    refetchInterval: LIVE_REFETCH_MS,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
   })
 }
 
@@ -114,8 +119,18 @@ export function useActorMutations(deviceId: string) {
         actorsService.create({ ...input, device_id: deviceId }),
       onSuccess: invalidate,
     }),
+    /** Aplica a mesma alteração a todos os ids do sensor (inclui duplicados). */
+    update: useMutation({
+      mutationFn: ({ ids, input }: { ids: string[]; input: UpdateActorInput }) =>
+        Promise.all(ids.map((id) => actorsService.update(id, input))),
+      onSuccess: () => {
+        invalidate()
+        queryClient.invalidateQueries({ queryKey: ['series'] })
+        queryClient.invalidateQueries({ queryKey: ['public-projects'] })
+      },
+    }),
     remove: useMutation({
-      mutationFn: (id: string) => actorsService.remove(id),
+      mutationFn: (ids: string[]) => Promise.all(ids.map((id) => actorsService.remove(id))),
       onSuccess: invalidate,
     }),
   }

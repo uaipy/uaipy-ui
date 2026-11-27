@@ -38,6 +38,7 @@ const SeriesChart = lazy(() =>
 )
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+const syncTime = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'medium' })
 const SENSOR_PREVIEW = 8
 
 /** Re-renderiza periodicamente para os textos "há X min" não congelarem na tela. */
@@ -159,7 +160,12 @@ export function EnthusiastHome() {
                 {plural(totals.sensors, 'sensor transmitindo', 'sensores transmitindo')}
               </span>
               {lastUpdate && (
-                <span className="neutral">Atualizado {formatRelative(lastUpdate)}</span>
+                <span className="neutral">Última leitura {formatRelative(lastUpdate)}</span>
+              )}
+              {query.dataUpdatedAt > 0 && (
+                <span className="neutral" title="Horário da última consulta à API">
+                  Sincronizado às {syncTime.format(query.dataUpdatedAt)}
+                </span>
               )}
             </div>
           }

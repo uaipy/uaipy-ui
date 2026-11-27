@@ -1,12 +1,4 @@
-import {
-  BellRing,
-  ChartLine,
-  Cpu,
-  FileDown,
-  FolderKanban,
-  Globe,
-  LogIn,
-} from 'lucide-react'
+import { BellRing, ChartLine, Cpu, FileDown, FolderKanban, Globe, LogIn } from 'lucide-react'
 import { dashboardUrl } from '../../lib/dashboard-url'
 
 const features = [

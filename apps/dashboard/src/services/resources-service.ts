@@ -1,5 +1,6 @@
 import type { components } from '../types/api.gen'
 import { api, unwrap } from './api-client'
+import { groupActors, mergePublicProject, mergeReadings } from '../lib/merge-actors'
 
 type Schemas = components['schemas']
 export type Project = Schemas['Project']
@@ -11,6 +12,7 @@ export type UpdateProjectInput = Schemas['UpdateProjectRequest']
 export type CreateDeviceInput = Schemas['CreateDeviceRequest']
 export type UpdateDeviceInput = Schemas['UpdateDeviceRequest']
 export type CreateActorInput = Schemas['CreateActorRequest']
+export type UpdateActorInput = Schemas['UpdateActorRequest']
 export type UpdateUserInput = Schemas['UpdateUserRequest']
 export type PublicProject = Schemas['PublicProjectData']
 
@@ -62,12 +64,15 @@ type Range = { start?: string; end?: string }
 export const readingsService = {
   /** Séries de cada sensor de um dispositivo (sensores → leituras, em paralelo). */
   async deviceSeries(device: Device, range?: Range) {
-    const actors = await actorsService.list(device.id)
+    // Sensores duplicados (mesmo nome) viram uma série só, com as leituras de todos.
+    const groups = groupActors(await actorsService.list(device.id))
     return Promise.all(
-      actors.map(async (actor) => ({
+      groups.map(async ({ actor, ids }) => ({
         actor,
         device,
-        readings: await actorsService.readings(actor.id, range),
+        readings: mergeReadings(
+          await Promise.all(ids.map((actorId) => actorsService.readings(actorId, range))),
+        ),
       })),
     )
   },
@@ -89,6 +94,10 @@ export const actorsService = {
   async create(input: CreateActorInput) {
     return (await unwrap(api.POST('/actors', { body: input }))).data.actor
   },
+  async update(actorId: string, input: UpdateActorInput) {
+    const body = await unwrap(api.PUT('/actors/{id}', { params: id(actorId), body: input }))
+    return body.data.actor
+  },
   async remove(actorId: string) {
     await unwrap(api.DELETE('/actors/{id}', { params: id(actorId) }))
   },
@@ -109,6 +118,6 @@ export const publicDataService = {
   /** Projetos públicos com leituras (sem exigir perfil cientista). */
   async list(limit = PUBLIC_READINGS_LIMIT) {
     const body = await unwrap(api.GET('/general/projects/data', { params: { query: { limit } } }))
-    return body.data
+    return { ...body.data, projects: body.data.projects.map(mergePublicProject) }
   },
 }

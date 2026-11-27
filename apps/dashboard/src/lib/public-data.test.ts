@@ -49,3 +49,57 @@ describe('dados públicos', () => {
     expect(sensor.stats?.trend).toBe('up')
   })
 })
+
+describe('sensores duplicados', () => {
+  it('mescla actors com o mesmo nome no dispositivo, juntando as leituras', async () => {
+    const { mergePublicProject } = await import('./merge-actors')
+    const merged = mergePublicProject({
+      projectId: 'p',
+      projectName: 'Horta',
+      devices: [
+        {
+          deviceId: 'd',
+          deviceName: 'Horta de Morango',
+          actors: [
+            {
+              actorId: 'a1',
+              actorName: 'soil_moisture',
+              unitOfMeasurement: '%',
+              data: [{ id: 'r3', value: 7, timestamp: '2026-11-27T20:36:00Z' }],
+            },
+            {
+              actorId: 'a2',
+              actorName: 'soil_moisture',
+              unitOfMeasurement: '%',
+              data: [{ id: 'r2', value: 28, timestamp: '2026-11-27T20:06:00Z' }],
+            },
+            {
+              actorId: 'a3',
+              actorName: 'Soil_Moisture ',
+              unitOfMeasurement: '%',
+              data: [{ id: 'r1', value: 30, timestamp: '2026-11-27T19:53:00Z' }],
+            },
+          ],
+        },
+      ],
+    })
+    const actors = merged.devices[0].actors!
+    expect(actors).toHaveLength(1)
+    expect(actors[0].actorId).toBe('a1')
+    expect(actors[0].data!.map((r) => r.id)).toEqual(['r1', 'r2', 'r3'])
+  })
+
+  it('agrupa actors da API autenticada pelo nome, mantendo o mais antigo', async () => {
+    const { groupActors } = await import('./merge-actors')
+    const base = { device_id: 'd', unit_of_measurement: '%', updated_at: '' }
+    const groups = groupActors([
+      { ...base, id: 'b', name: 'soil_moisture', created_at: '2026-11-27T20:00:00Z' },
+      { ...base, id: 'a', name: 'soil_moisture', created_at: '2026-11-27T19:00:00Z' },
+      { ...base, id: 'c', name: 'temperature', created_at: '2026-11-27T19:00:00Z' },
+    ])
+    expect(groups.map((g) => [g.actor.id, g.ids])).toEqual([
+      ['a', ['a', 'b']],
+      ['c', ['c']],
+    ])
+  })
+})
