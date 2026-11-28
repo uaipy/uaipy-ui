@@ -85,7 +85,7 @@ export function ContactSection() {
             clearError('name')
             setName(event.target.value)
           }}
-          placeholder="Ex.: Ana Clara Custodio"
+          placeholder="Ex.: Maria Silva"
           aria-invalid={nameInvalid || undefined}
           aria-describedby={nameInvalid ? 'name-error' : undefined}
           required

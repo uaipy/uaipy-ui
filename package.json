@@ -2,6 +2,16 @@
   "name": "uaipy-ui",
   "private": true,
   "version": "0.1.0",
+  "description": "Landing page e dashboard da UAI.py, plataforma open source de IoT com TV boxes reaproveitadas.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uaipy/uaipy-ui.git"
+  },
+  "homepage": "https://uaipy.com.br",
+  "bugs": {
+    "url": "https://github.com/uaipy/uaipy-ui/issues"
+  },
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "dev:landing": "pnpm --filter @uaipy/landing dev",

@@ -12,6 +12,11 @@
   // URL *.workers.dev ligada para validar antes do domínio próprio e para os previews de PR
   "workers_dev": true,
   "preview_urls": true,
-  // domínio próprio: a Cloudflare cria o registro DNS e o certificado automaticamente
-  "routes": [{ "pattern": "app.uaipy.com.br", "custom_domain": true }],
+  // domínios próprios: a Cloudflare cria os registros DNS e os certificados automaticamente.
+  // Todo domínio do Worker precisa estar listado aqui: o `wrangler deploy` do CI sincroniza
+  // a lista e remove os que forem adicionados só pelo painel.
+  "routes": [
+    { "pattern": "app.uaipy.com.br", "custom_domain": true },
+    { "pattern": "www.app.uaipy.com.br", "custom_domain": true },
+  ],
 }
