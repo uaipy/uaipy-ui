@@ -16,7 +16,7 @@ const events = [
   },
 ]
 
-const AUTOPLAY_MS = 5000
+const AUTOPLAY_MS = 2100
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 function subscribeReducedMotion(onChange: () => void) {
